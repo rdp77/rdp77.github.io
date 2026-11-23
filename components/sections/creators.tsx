@@ -236,7 +236,7 @@ function YouTube() {
   );
 }
 
-// Instagram: live profile stats + square grid
+// Instagram: live profile stats + 4:5 grid (current IG profile grid ratio)
 function Instagram() {
   const ig = useApi<Ig>("/api/instagram", { posts: [], avatar: null, stats: null });
   const { posts, avatar, stats } = ig ?? { posts: [], avatar: null, stats: null };
@@ -245,7 +245,7 @@ function Instagram() {
   return (
     <div className="border border-line">
       <Head platform="Instagram" live={live} avatar={avatar} />
-      <div className="grid grid-cols-3 border-b border-line text-center text-sm">
+      <div className="grid grid-cols-3 border-b border-line text-center text-sm" aria-busy={!ig}>
         {(
           [
             ["Posts", stats?.posts],
@@ -254,20 +254,38 @@ function Instagram() {
           ] as const
         ).map(([l, v]) => (
           <div key={l} className="p-3">
-            <p className="font-mono">{v != null ? nf.format(v) : "—"}</p>
+            {!ig ? (
+              <p className="mx-auto h-5 w-10 animate-pulse bg-tint" aria-hidden />
+            ) : (
+              <p className="font-mono">{v != null ? nf.format(v) : "—"}</p>
+            )}
             <p className="text-xs text-faint">{l}</p>
           </div>
         ))}
       </div>
-      {posts.length > 0 ? (
-        <ul className="grid grid-cols-3 gap-1 p-1">
+      {!ig ? (
+        <ul
+          className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4"
+          role="status"
+          aria-label="Loading posts"
+        >
+          {Array.from({ length: 4 }, (_, i) => (
+            <li key={i} className="aspect-[4/5] animate-pulse bg-tint" />
+          ))}
+        </ul>
+      ) : posts.length === 0 ? (
+        <p className="p-4 text-sm text-muted">
+          {live ? "No posts yet." : "Posts unavailable right now."}
+        </p>
+      ) : (
+        <ul className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4">
           {posts.map((p) => (
-            <li key={p.id} className="aspect-square overflow-hidden bg-line">
+            <li key={p.id}>
               <a
                 href={p.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group block size-full"
+                className="group relative block aspect-[4/5] overflow-hidden bg-line"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -279,13 +297,10 @@ function Instagram() {
                   className="size-full object-cover transition-transform group-hover:scale-105"
                 />
               </a>
+              {p.caption && <p className="mt-2 line-clamp-2 text-xs text-muted">{p.caption}</p>}
             </li>
           ))}
         </ul>
-      ) : (
-        <p className="p-4 text-sm text-muted">
-          {!ig ? "Loading posts…" : live ? "No posts yet." : "Posts unavailable right now."}
-        </p>
       )}
     </div>
   );
