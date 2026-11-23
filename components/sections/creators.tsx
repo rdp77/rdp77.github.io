@@ -169,68 +169,149 @@ function TikTok() {
   );
 }
 
-// YouTube: live 16:9 cards from the channel's public feed
+// YouTube: sub-tabs for All / Videos / Live / Shorts. Videos & live are 16:9, Shorts 9:16.
 const nf = new Intl.NumberFormat("en", { notation: "compact" });
+type YtVideo = Yt["videos"][number];
+const PLAY =
+  "absolute top-1/2 left-1/2 size-9 -translate-x-1/2 -translate-y-1/2 text-white opacity-0 drop-shadow transition-opacity group-hover:opacity-100";
+
+function WideGrid({ items }: Readonly<{ items: YtVideo[] }>) {
+  return (
+    <ul className="grid gap-5 p-4 sm:grid-cols-2 lg:grid-cols-3">
+      {items.map((v) => (
+        <li key={v.id}>
+          <a
+            href={`https://www.youtube.com/watch?v=${v.id}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group block"
+          >
+            <div className="relative aspect-video overflow-hidden bg-line">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={v.thumb}
+                alt=""
+                loading="lazy"
+                className="size-full object-cover transition-transform group-hover:scale-105"
+              />
+              <Play className={PLAY} aria-hidden />
+            </div>
+            <p className="mt-3 line-clamp-2 text-sm font-medium group-hover:text-violet">
+              {v.title}
+            </p>
+            <p className="mt-1 flex items-center gap-3 text-xs text-faint">
+              <span className="inline-flex items-center gap-1">
+                <Eye size={12} />
+                {nf.format(v.views)} views
+              </span>
+              {v.likes != null && (
+                <span className="inline-flex items-center gap-1">
+                  <ThumbsUp size={12} />
+                  {nf.format(v.likes)}
+                </span>
+              )}
+              <time dateTime={v.published}>
+                {new Date(v.published).toLocaleDateString("en", {
+                  timeZone: "UTC",
+                  year: "numeric",
+                  month: "short",
+                  day: "numeric",
+                })}
+              </time>
+            </p>
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function ShortGrid({ items }: Readonly<{ items: YtVideo[] }>) {
+  return (
+    <ul className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4">
+      {items.map((v) => (
+        <li key={v.id}>
+          <a
+            href={`https://www.youtube.com/shorts/${v.id}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group relative block aspect-9/16 overflow-hidden bg-line"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={v.thumb}
+              alt={v.title}
+              loading="lazy"
+              className="size-full object-cover transition-transform group-hover:scale-105"
+            />
+            <Play className={PLAY} aria-hidden />
+          </a>
+          <p className="mt-2 line-clamp-2 text-xs text-muted">{v.title}</p>
+          <p className="flex items-center gap-1 text-xs text-faint">
+            <Eye className="size-3" aria-hidden />
+            {nf.format(v.views)}
+          </p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function YouTube() {
-  const yt = useApi<Yt>("/api/youtube", { videos: [], avatar: null });
-  const { videos, avatar } = yt ?? { videos: [], avatar: null };
+  const yt = useApi<Yt>("/api/youtube", { videos: [], shorts: [], lives: [], avatar: null });
+  const videos = yt?.videos ?? [];
+  const shorts = yt?.shorts ?? [];
+  const lives = yt?.lives ?? [];
+  const live = videos.length + shorts.length + lives.length > 0;
+  const kinds = [
+    { id: "videos", label: "Videos", items: videos, Grid: WideGrid },
+    { id: "live", label: "Live", items: lives, Grid: WideGrid },
+    { id: "shorts", label: "Shorts", items: shorts, Grid: ShortGrid },
+  ];
+  const empty = (label: string) => (
+    <p className="p-4 text-sm text-muted">No {label.toLowerCase()} yet.</p>
+  );
   return (
     <div className="border border-line">
-      <Head platform="YouTube" live={videos.length > 0} avatar={avatar} />
-      {videos.length === 0 ? (
+      <Head platform="YouTube" live={live} avatar={yt?.avatar} />
+      {!live ? (
         <p className="p-4 text-sm text-muted">
           {yt ? "Videos unavailable right now." : "Loading videos…"}
         </p>
       ) : (
-        <ul className="grid gap-5 p-4 sm:grid-cols-2 lg:grid-cols-3">
-          {videos.map((v) => (
-            <li key={v.id}>
-              <a
-                href={`https://www.youtube.com/watch?v=${v.id}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group block"
-              >
-                <div className="relative aspect-video overflow-hidden bg-line">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={v.thumb}
-                    alt=""
-                    loading="lazy"
-                    className="size-full object-cover transition-transform group-hover:scale-105"
-                  />
-                  <Play
-                    className="absolute top-1/2 left-1/2 size-9 -translate-x-1/2 -translate-y-1/2 text-white opacity-0 drop-shadow transition-opacity group-hover:opacity-100"
-                    aria-hidden
-                  />
-                </div>
-                <p className="mt-3 line-clamp-2 text-sm font-medium group-hover:text-violet">
-                  {v.title}
-                </p>
-                <p className="mt-1 flex items-center gap-3 text-xs text-faint">
-                  <span className="inline-flex items-center gap-1">
-                    <Eye size={12} />
-                    {nf.format(v.views)} views
-                  </span>
-                  {v.likes != null && (
-                    <span className="inline-flex items-center gap-1">
-                      <ThumbsUp size={12} />
-                      {nf.format(v.likes)}
-                    </span>
-                  )}
-                  <time dateTime={v.published}>
-                    {new Date(v.published).toLocaleDateString("en", {
-                      timeZone: "UTC",
-                      year: "numeric",
-                      month: "short",
-                      day: "numeric",
-                    })}
-                  </time>
-                </p>
-              </a>
-            </li>
+        <Tabs.Root defaultValue="all">
+          <Tabs.List
+            aria-label="YouTube content type"
+            className="flex flex-wrap gap-2 border-b border-line p-4"
+          >
+            {[{ id: "all", label: "All", items: [...videos, ...lives, ...shorts] }, ...kinds].map(
+              (k) => (
+                <Tabs.Trigger
+                  key={k.id}
+                  value={k.id}
+                  className="min-h-9 border border-line px-3 text-xs font-medium text-muted outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-violet data-[state=active]:border-fg data-[state=active]:bg-fg data-[state=active]:text-bg"
+                >
+                  {k.label} <span className="font-mono opacity-70">{k.items.length}</span>
+                </Tabs.Trigger>
+              ),
+            )}
+          </Tabs.List>
+          <Tabs.Content value="all" tabIndex={-1} className="outline-none">
+            {kinds
+              .filter((k) => k.items.length > 0)
+              .map(({ id, label, items, Grid }, i) => (
+                <section key={id} className={i > 0 ? "border-t border-line" : undefined}>
+                  <h3 className="px-4 pt-4 text-xs tracking-wide text-faint uppercase">{label}</h3>
+                  <Grid items={items} />
+                </section>
+              ))}
+          </Tabs.Content>
+          {kinds.map(({ id, label, items, Grid }) => (
+            <Tabs.Content key={id} value={id} tabIndex={-1} className="outline-none">
+              {items.length > 0 ? <Grid items={items} /> : empty(label)}
+            </Tabs.Content>
           ))}
-        </ul>
+        </Tabs.Root>
       )}
     </div>
   );

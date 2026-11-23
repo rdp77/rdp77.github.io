@@ -8,6 +8,6 @@ export async function GET() {
     return Response.json(await getYoutube(), { headers: { "Cache-Control": CDN } });
   } catch (err) {
     reportError("youtube", err);
-    return Response.json({ videos: [], avatar: null });
+    return Response.json({ videos: [], shorts: [], lives: [], avatar: null });
   }
 }
