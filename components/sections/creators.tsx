@@ -379,6 +379,12 @@ function Instagram() {
                 />
               </a>
               {p.caption && <p className="mt-2 line-clamp-2 text-xs text-muted">{p.caption}</p>}
+              {p.views != null && (
+                <p className="flex items-center gap-1 text-xs text-faint">
+                  <Eye className="size-3" aria-hidden />
+                  {nf.format(p.views)}
+                </p>
+              )}
             </li>
           ))}
         </ul>

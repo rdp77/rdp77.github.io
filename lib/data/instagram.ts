@@ -1,7 +1,7 @@
 import { cacheLife } from "next/cache";
 import { tokens } from "@/lib/token-store";
 
-type IgPost = { id: string; thumb: string; url: string; caption: string };
+type IgPost = { id: string; thumb: string; url: string; caption: string; views?: number };
 export type Ig = {
   posts: IgPost[];
   avatar: string | null;
@@ -53,24 +53,44 @@ export async function getInstagram(): Promise<Ig> {
     });
   const [me, media] = await Promise.all([
     q("me", "profile_picture_url,followers_count,follows_count,media_count"),
-    q("me/media", "id,media_type,media_url,thumbnail_url,permalink,caption&limit=12"),
+    q(
+      "me/media",
+      "id,media_type,media_product_type,media_url,thumbnail_url,permalink,caption&limit=12",
+    ),
   ]);
+  type RawPost = {
+    id: string;
+    media_type: string;
+    media_product_type?: string;
+    media_url: string;
+    thumbnail_url?: string;
+    permalink: string;
+    caption?: string;
+  };
+  const raw = (media.data ?? []) as RawPost[];
+  // Views live on the per-media insights edge, not on the media object. Reels only; a
+  // failed call just leaves views undefined (the tile simply omits it).
+  const views = await Promise.all(
+    raw.map(async (p) =>
+      p.media_product_type === "REELS"
+        ? fetch(`${API}/${p.id}/insights?metric=views&access_token=${token}`, {
+            signal: AbortSignal.timeout(8000),
+          })
+            .then((r) => r.json())
+            .then((j) => j?.data?.[0]?.values?.[0]?.value as number | undefined)
+            .catch(() => undefined)
+        : undefined,
+    ),
+  );
   return {
     avatar: me.profile_picture_url ?? null,
     stats: { posts: me.media_count, followers: me.followers_count, following: me.follows_count },
-    posts: (media.data ?? []).map(
-      (p: {
-        id: string;
-        media_url: string;
-        thumbnail_url?: string;
-        permalink: string;
-        caption?: string;
-      }) => ({
-        id: p.id,
-        thumb: p.thumbnail_url ?? p.media_url,
-        url: p.permalink,
-        caption: p.caption ?? "",
-      }),
-    ),
+    posts: raw.map((p, i) => ({
+      id: p.id,
+      thumb: p.thumbnail_url ?? p.media_url,
+      url: p.permalink,
+      caption: p.caption ?? "",
+      views: views[i],
+    })),
   };
 }
