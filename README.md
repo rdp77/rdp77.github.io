@@ -1,36 +1,95 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# rdp77.github.io
 
-## Getting Started
+Personal portfolio of Moh Ravi Dwi Putra (rdp77), built as a developer dashboard: live coding time, GitHub activity, Spotify, wallet, analytics and service status, plus a terminal mode with an AI chat that answers questions about him.
 
-First, run the development server:
+Live: https://rdp77.github.io
+
+## Quick start
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
+cp .env.example .env   # every key is optional, see below
+pnpm dev               # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Developed on Node 24 with pnpm 12 (pinned in `packageManager`).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Command | What it does |
+| --- | --- |
+| `pnpm dev` | Dev server (Turbopack) |
+| `pnpm build` / `pnpm start` | Production build and server |
+| `pnpm exec vitest run` | Unit tests (`tests/`) |
+| `pnpm check` | Biome lint + format, writes fixes |
+| `pnpm lint` / `pnpm format:check` | Biome lint or format check only |
+| `pnpm knip` | Find unused files, exports and deps |
 
-## Learn More
+## Stack
 
-To learn more about Next.js, take a look at the following resources:
+- Next.js 16 (App Router, Cache Components, `"use cache"`), React 19, TypeScript
+- Tailwind CSS 4, Radix UI, Motion, lucide-react
+- Biome (lint + format), Vitest, Knip
+- Sentry (errors), Vercel Analytics, Upstash Redis / Vercel KV (shared cache, rate limits, rotating tokens)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Structure
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```
+app/              routes (/, /projects, /creators, /about, /contact, /privacy, /terms)
+app/api/          chat, ip, spotify, youtube, tiktok, instagram (+ thumbnail proxies)
+components/       sections, dashboard widgets, terminal mode, ui primitives
+lib/data/         one file per live source, each cached with "use cache"
+lib/profile.ts    profile, story, skills, experience (single source for pages and AI chat)
+lib/projects/     project lists
+scripts/          one-off OAuth helpers that print refresh tokens
+tests/            Vitest suites
+```
 
-## Deploy on Vercel
+Add a dashboard widget: write `lib/data/<x>.ts` and `components/dashboard/<x>.tsx`, then list it in `components/dashboard/index.tsx`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Environment
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The site runs with an empty `.env`. A widget without its key shows sample data with a "sample" label. Full list with comments: `.env.example`.
+
+| Feature | Keys |
+| --- | --- |
+| GitHub stats + contribution heatmap | `GITHUB_TOKEN` (without it: 60 req/h limit, no heatmap) |
+| Coding time | `WAKATIME_API_KEY` (OAuth token) |
+| Wallet | `ETHERSCAN_API_KEY`, `NEXT_PUBLIC_ETH_ADDRESS` |
+| YouTube | `YOUTUBE_API_KEY` |
+| Site analytics | `VERCEL_TOKEN`, `VERCEL_PROJECT_ID`, `VERCEL_TEAM_ID` |
+| Spotify now playing | `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `SPOTIFY_REFRESH_TOKEN` |
+| TikTok feed | `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`, `TIKTOK_REFRESH_TOKEN` |
+| Instagram feed | `INSTAGRAM_ACCESS_TOKEN`, `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET` |
+| AI chat (terminal) | `GROQ_API_KEY` and/or `OMNIROUTE_API_KEY` (fallback) |
+| Contact form | `NEXT_PUBLIC_WEB3FORMS_KEY`, `NEXT_PUBLIC_HCAPTCHA_SITE_KEY` |
+| Shared cache + token rotation | `KV_REST_API_URL`, `KV_REST_API_TOKEN` |
+
+Get refresh tokens once with the helper scripts (each reads `.env`, see the header comment for redirect URI setup):
+
+```bash
+node scripts/spotify-token.mjs
+node scripts/tiktok-token.mjs
+node scripts/instagram-token.mjs            # full login
+node scripts/instagram-token.mjs --refresh  # extend current token 60 days
+```
+
+Without KV, rotated TikTok and Instagram tokens are lost on redeploy and need a manual re-auth.
+
+## AI chat
+
+`app/api/chat/route.ts` answers from `lib/profile.ts` and `lib/projects/`, plus live data only when the question mentions it.
+
+- Providers: Groq `gpt-oss-120b`, then `gpt-oss-20b`, then `qwen3.8-27b`, then OmniRoute `daily`. A model that returns 429 is skipped until its cooldown ends.
+- Guardrails: injection pre-filter, input sanitizing, output leak filter, off-topic decline in the visitor's language.
+- Limits: 8 questions per IP per minute; answers cached 10 minutes (1 minute when live data is used).
+
+## Deploy
+
+Deployed on Vercel. Add the keys you use to Production and Preview environments. `images.unoptimized` is on because the Vercel image optimization quota ran out, so put pre-sized images in `public/`.
+
+## Docs
+
+- `PRODUCT.md`: audience, purpose, positioning
+- `DESIGN.md`: design system and visual rules
+- `AGENTS.md`: notes for coding agents (this Next.js version differs from older docs; read `node_modules/next/dist/docs/`)
