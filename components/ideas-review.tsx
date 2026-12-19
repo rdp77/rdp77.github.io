@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowRight, CircleAlert, Eye, EyeOff, Lock } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { btnPrimary, EmptyState, field, Section } from "@/components/ui/primitives";
 
@@ -103,15 +104,99 @@ function Item({
   );
 }
 
+function Unlock({
+  checking,
+  error,
+  onSubmit,
+}: Readonly<{ checking: boolean; error: string; onSubmit: (key: string) => void }>) {
+  const [show, setShow] = useState(false);
+  return (
+    <div className="mx-auto grid min-h-[80vh] w-full max-w-[1200px] place-items-center px-6 py-20">
+      <form
+        className="w-full max-w-md border border-line bg-bg p-6 sm:p-8"
+        onSubmit={(e) => {
+          e.preventDefault();
+          onSubmit(String(new FormData(e.currentTarget).get("key") ?? ""));
+        }}
+      >
+        <span className="grid size-11 place-items-center bg-tint" aria-hidden>
+          <Lock className="size-5" />
+        </span>
+        <p className="mt-6 font-mono text-xs text-faint">/creators/review</p>
+        <h1 className="h2 mt-1 text-3xl">Review ideas</h1>
+        <p className="mt-2 text-sm text-muted">
+          Enter the admin key to approve, cover or delete ideas from viewers.
+        </p>
+
+        <label htmlFor="admin-key" className="mt-8 mb-1.5 block text-sm font-medium">
+          Admin key
+        </label>
+        <div className="relative">
+          <input
+            id="admin-key"
+            name="key"
+            type={show ? "text" : "password"}
+            autoComplete="current-password"
+            spellCheck={false}
+            required
+            aria-invalid={!!error}
+            aria-describedby={error ? "admin-err" : "admin-hint"}
+            className={`${field} min-h-11 pr-12 font-mono`}
+          />
+          <button
+            type="button"
+            onClick={() => setShow((v) => !v)}
+            aria-label={show ? "Hide key" : "Show key"}
+            aria-pressed={show}
+            className="absolute inset-y-0 right-0 grid w-11 place-items-center text-muted hover:text-fg focus-visible:outline-2 focus-visible:-outline-offset-2"
+          >
+            {show ? (
+              <EyeOff className="size-4" aria-hidden />
+            ) : (
+              <Eye className="size-4" aria-hidden />
+            )}
+          </button>
+        </div>
+
+        {error ? (
+          <p
+            id="admin-err"
+            role="alert"
+            className="mt-2 flex items-center gap-1.5 text-sm text-bad-fg"
+          >
+            <CircleAlert className="size-4 shrink-0" aria-hidden /> {error}
+          </p>
+        ) : (
+          <p id="admin-hint" className="mt-2 text-xs text-faint">
+            Kept in this tab only and cleared when you close it.
+          </p>
+        )}
+
+        <button
+          type="submit"
+          disabled={checking}
+          className={`${btnPrimary} mt-6 min-h-11 w-full justify-center disabled:opacity-60`}
+        >
+          {checking ? "Checking..." : "Unlock"}
+          {!checking && <ArrowRight className="size-4" aria-hidden />}
+        </button>
+      </form>
+    </div>
+  );
+}
+
 export function Review() {
   const [key, setKey] = useState<string | null>(null);
   const [lists, setLists] = useState<Lists | null>(null);
   const [error, setError] = useState("");
+  const [checking, setChecking] = useState(false);
 
   const load = useCallback(async (k: string) => {
+    setChecking(true);
     const res = await fetch("/api/ideas/admin", {
       headers: { Authorization: `Bearer ${k}` },
     }).catch(() => null);
+    setChecking(false);
     if (res?.ok) {
       sessionStorage.setItem(STORE, k);
       setKey(k);
@@ -123,10 +208,10 @@ export function Review() {
     setKey(null);
     setError(
       res?.status === 401
-        ? "Wrong key."
+        ? "Wrong key. Check it and try again."
         : res?.status === 404
-          ? "Review is off (IDEAS_ADMIN_KEY not set)."
-          : "Could not load ideas. Try again.",
+          ? "Review is off: IDEAS_ADMIN_KEY is not set."
+          : "Could not reach the server. Try again.",
     );
   }, []);
 
@@ -150,36 +235,14 @@ export function Review() {
     return ERRORS[code ?? ""] ?? "Request failed. Try again.";
   }
 
-  if (!key || !lists)
-    return (
-      <Section h1 id="review" title="Review ideas">
-        <form
-          className="grid max-w-sm gap-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            load(String(new FormData(e.currentTarget).get("key") ?? ""));
-          }}
-        >
-          <label htmlFor="admin-key" className="text-sm font-medium">
-            Admin key
-          </label>
-          <input
-            id="admin-key"
-            name="key"
-            type="password"
-            autoComplete="current-password"
-            required
-            className={field}
-          />
-          <button type="submit" className={`${btnPrimary} min-h-11 justify-self-start`}>
-            Unlock
-          </button>
-          <p role="status" aria-live="polite" className="text-sm text-bad-fg">
-            {error}
-          </p>
-        </form>
-      </Section>
-    );
+  function lock() {
+    sessionStorage.removeItem(STORE);
+    setKey(null);
+    setLists(null);
+    setError("");
+  }
+
+  if (!key || !lists) return <Unlock checking={checking} error={error} onSubmit={load} />;
 
   const groups: [string, Idea[], Action[]][] = [
     ["Pending", lists.pending, ["approve", "delete"]],
@@ -188,9 +251,22 @@ export function Review() {
   ];
   return (
     <Section h1 id="review" title="Review ideas">
-      <button type="button" className={`${btn} mb-8`} onClick={() => load(key)}>
-        Refresh
-      </button>
+      <div className="mb-10 flex flex-wrap items-center gap-3">
+        <dl className="mr-auto flex flex-wrap gap-x-6 gap-y-1 font-mono text-sm">
+          {groups.map(([title, items]) => (
+            <div key={title} className="flex gap-2">
+              <dt className="text-faint">{title}</dt>
+              <dd>{items.length}</dd>
+            </div>
+          ))}
+        </dl>
+        <button type="button" className={btn} disabled={checking} onClick={() => load(key)}>
+          {checking ? "Refreshing..." : "Refresh"}
+        </button>
+        <button type="button" className={`${btn} inline-flex items-center gap-2`} onClick={lock}>
+          <Lock className="size-4" aria-hidden /> Lock
+        </button>
+      </div>
       {groups.map(([title, items, actions]) => (
         <section key={title} aria-labelledby={`g-${title}`} className="mb-12">
           <h2 id={`g-${title}`} className="mb-3 text-xl font-medium">
