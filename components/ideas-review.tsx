@@ -1,15 +1,18 @@
 "use client";
 
+import HCaptcha from "@hcaptcha/react-hcaptcha";
 import { ArrowRight, CircleAlert, Eye, EyeOff, Lock } from "lucide-react";
 import { Tabs } from "radix-ui";
 import { TabList, TabTrigger } from "@/components/ui/tabs";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { btnPrimary, EmptyState, field, Section } from "@/components/ui/primitives";
+import { adminKeySchema } from "@/lib/validation";
 
 type Idea = { id: string; text: string; name: string; up: number; down: number; url?: string };
 type Lists = { pending: Idea[]; approved: Idea[]; covered: Idea[] };
 type Action = "approve" | "delete" | "cover" | "reopen";
 const STORE = "ideas:admin";
+const SITE_KEY = process.env.NEXT_PUBLIC_HCAPTCHA_SITE_KEY;
 
 const ERRORS: Record<string, string> = {
   badurl: "URL must start with https://",
@@ -115,15 +118,32 @@ function Unlock({
   checking,
   error,
   onSubmit,
-}: Readonly<{ checking: boolean; error: string; onSubmit: (key: string) => void }>) {
+}: Readonly<{
+  checking: boolean;
+  error: string;
+  onSubmit: (key: string, captcha: string) => void;
+}>) {
   const [show, setShow] = useState(false);
+  const [localError, setLocalError] = useState("");
+  const [captcha, setCaptcha] = useState("");
+  const captchaRef = useRef<HCaptcha>(null);
+
   return (
     <div className="mx-auto grid min-h-[80vh] w-full max-w-[1200px] place-items-center px-6 py-20">
       <form
         className="w-full max-w-md border border-line bg-bg p-6 sm:p-8"
         onSubmit={(e) => {
           e.preventDefault();
-          onSubmit(String(new FormData(e.currentTarget).get("key") ?? ""));
+          const r = adminKeySchema.safeParse({
+            key: new FormData(e.currentTarget).get("key") ?? "",
+          });
+          if (!r.success) return setLocalError(r.error.issues[0]?.message ?? "");
+          if (SITE_KEY && !captcha) return setLocalError("Please complete the verification.");
+          setLocalError("");
+          onSubmit(r.data.key, captcha);
+          // The token works once; a retry needs a fresh challenge.
+          captchaRef.current?.resetCaptcha();
+          setCaptcha("");
         }}
       >
         <span className="grid size-11 place-items-center bg-tint" aria-hidden>
@@ -146,8 +166,8 @@ function Unlock({
             autoComplete="current-password"
             spellCheck={false}
             required
-            aria-invalid={!!error}
-            aria-describedby={error ? "admin-err" : "admin-hint"}
+            aria-invalid={!!error || !!localError}
+            aria-describedby={localError || error ? "admin-err" : "admin-hint"}
             className={`${field} min-h-11 pr-12 font-mono`}
           />
           <button
@@ -165,18 +185,31 @@ function Unlock({
           </button>
         </div>
 
-        {error ? (
+        {error || localError ? (
           <p
             id="admin-err"
             role="alert"
             className="mt-2 flex items-center gap-1.5 text-sm text-bad-fg"
           >
-            <CircleAlert className="size-4 shrink-0" aria-hidden /> {error}
+            <CircleAlert className="size-4 shrink-0" aria-hidden /> {error || localError}
           </p>
         ) : (
           <p id="admin-hint" className="mt-2 text-xs text-faint">
             Kept in this tab only and cleared when you close it.
           </p>
+        )}
+
+        {SITE_KEY && (
+          <div className="mt-6">
+            <HCaptcha
+              ref={captchaRef}
+              sitekey={SITE_KEY}
+              theme="dark"
+              onVerify={setCaptcha}
+              onExpire={() => setCaptcha("")}
+              onError={() => setCaptcha("")}
+            />
+          </div>
         )}
 
         <button
@@ -198,10 +231,11 @@ export function Review() {
   const [error, setError] = useState("");
   const [checking, setChecking] = useState(false);
 
-  const load = useCallback(async (k: string) => {
+  // captcha is sent only from the unlock form; later calls ride on the session cookie.
+  const load = useCallback(async (k: string, captcha?: string) => {
     setChecking(true);
     const res = await fetch("/api/ideas/admin", {
-      headers: { Authorization: `Bearer ${k}` },
+      headers: { Authorization: `Bearer ${k}`, ...(captcha ? { "x-hcaptcha": captcha } : {}) },
     }).catch(() => null);
     setChecking(false);
     if (res?.ok) {
@@ -216,9 +250,11 @@ export function Review() {
     setError(
       res?.status === 401
         ? "Wrong key. Check it and try again."
-        : res?.status === 404
-          ? "Review is off: IDEAS_ADMIN_KEY is not set."
-          : "Could not reach the server. Try again.",
+        : res?.status === 403
+          ? "Verification failed or expired. Solve it again and unlock."
+          : res?.status === 404
+            ? "Review is off: IDEAS_ADMIN_KEY is not set."
+            : "Could not reach the server. Try again.",
     );
   }, []);
 

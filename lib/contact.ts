@@ -1,17 +1,18 @@
+import { contactSchema, fieldErrors } from "@/lib/validation";
+
 export type ContactErrors = Partial<
   Record<"name" | "email" | "subject" | "message" | "captcha", string>
 >;
 
 export function validateContact(get: (k: string) => string, needsCaptcha: boolean): ContactErrors {
-  const next: ContactErrors = {};
-  if (get("name").length < 2 || get("name").length > 100) next.name = "Please enter your name.";
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(get("email"))) next.email = "Enter a valid email.";
-  if (get("subject").length < 3) next.subject = "Please add a subject.";
-  if (get("message").length < 10 || get("message").length > 5000)
-    next.message = "Message must be 10 to 5000 characters.";
-  if (needsCaptcha && !get("h-captcha-response"))
-    next.captcha = "Please complete the verification.";
-  return next;
+  const r = contactSchema(needsCaptcha).safeParse({
+    name: get("name"),
+    email: get("email"),
+    subject: get("subject"),
+    message: get("message"),
+    "h-captcha-response": get("h-captcha-response"),
+  });
+  return r.success ? {} : fieldErrors(r.error);
 }
 
 export async function submitContact(fd: FormData, accessKey: string): Promise<void> {

@@ -1,8 +1,10 @@
 "use client";
 
+import HCaptcha from "@hcaptcha/react-hcaptcha";
 import { Check, ChevronDown, ChevronUp, ExternalLink } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { btnPrimary, EmptyState, field } from "@/components/ui/primitives";
+import { ideaSchema } from "@/lib/validation";
 
 type Idea = { id: string; text: string; name: string; up: number; down: number; url?: string };
 type Board = { open: Idea[]; covered: Idea[] };
@@ -15,25 +17,16 @@ const SUBMIT_ERRORS: Record<string, string> = {
   limit: "Too many ideas from you. Try again in an hour.",
   full: "Inbox full, try again later.",
   unavailable: "Ideas board is unavailable right now.",
+  captcha: "Please complete the verification.",
 };
-
-// Best-effort email ping to Ravi. Runs in the browser (Web3Forms free plan), so it carries no secret.
-function notify(text: string, name: string) {
-  const key = process.env.NEXT_PUBLIC_WEB3FORMS_IDEAS_KEY;
-  if (!key) return;
-  const fd = new FormData();
-  fd.append("access_key", key);
-  fd.append("subject", "New content idea");
-  fd.append("idea", text);
-  fd.append("name", name || "Anonymous");
-  fd.append("review", `${location.origin}/creators/review`);
-  fetch("https://api.web3forms.com/submit", { method: "POST", body: fd }).catch(() => {});
-}
+const SITE_KEY = process.env.NEXT_PUBLIC_HCAPTCHA_SITE_KEY;
 
 function IdeaForm() {
   const [text, setText] = useState("");
   const [state, setState] = useState<"idle" | "loading" | "done">("idle");
   const [error, setError] = useState("");
+  const [captcha, setCaptcha] = useState("");
+  const captchaRef = useRef<HCaptcha>(null);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -43,8 +36,11 @@ function IdeaForm() {
       text: text.trim(),
       name: String(fd.get("name") ?? "").trim(),
       website: String(fd.get("website") ?? ""),
+      "h-captcha-response": captcha,
     };
-    if (body.text.length < 10 || body.text.length > MAX) return setError(SUBMIT_ERRORS.invalid);
+    const check = ideaSchema.safeParse({ text: body.text, name: body.name });
+    if (!check.success) return setError(check.error.issues[0]?.message ?? SUBMIT_ERRORS.invalid);
+    if (SITE_KEY && !captcha) return setError(SUBMIT_ERRORS.captcha);
     setError("");
     setState("loading");
     const res = await fetch("/api/ideas", {
@@ -52,8 +48,10 @@ function IdeaForm() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     }).catch(() => null);
+    // hCaptcha tokens work once: get a fresh one after every attempt.
+    captchaRef.current?.resetCaptcha();
+    setCaptcha("");
     if (res?.ok) {
-      if (!body.website) notify(body.text, body.name);
       form.reset();
       setText("");
       setState("done");
@@ -107,6 +105,16 @@ function IdeaForm() {
         <label htmlFor="idea-website">Website</label>
         <input id="idea-website" name="website" tabIndex={-1} autoComplete="off" />
       </div>
+      {SITE_KEY && (
+        <HCaptcha
+          ref={captchaRef}
+          sitekey={SITE_KEY}
+          theme="dark"
+          onVerify={setCaptcha}
+          onExpire={() => setCaptcha("")}
+          onError={() => setCaptcha("")}
+        />
+      )}
       <div className="flex flex-wrap items-center gap-4">
         <button
           type="submit"

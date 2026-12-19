@@ -8,6 +8,9 @@ import { validateContact, submitContact, type ContactErrors } from "@/lib/contac
 
 type State = "idle" | "loading" | "success" | "error";
 
+// Web3Forms' shared hCaptcha site key (public). Web3Forms verifies the token with its own secret.
+const WEB3FORMS_HCAPTCHA_SITE_KEY = "50b2fe65-b00b-4b9e-ad62-3ba471098be2";
+
 function FieldError({ id, message }: { id?: string; message?: string }) {
   return message ? (
     <p id={id} className="mt-1 text-xs text-bad-fg">
@@ -46,8 +49,7 @@ export function Contact() {
   const captcha = useRef<HCaptcha>(null);
   const [failMsg, setFailMsg] = useState("");
   const accessKey = process.env.NEXT_PUBLIC_WEB3FORMS_KEY;
-  const siteKey =
-    process.env.NEXT_PUBLIC_HCAPTCHA_SITE_KEY ?? process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+  const siteKey = WEB3FORMS_HCAPTCHA_SITE_KEY;
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();

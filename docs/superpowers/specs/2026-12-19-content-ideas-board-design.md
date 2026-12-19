@@ -13,7 +13,6 @@ backlog of content ideas for days he has none. Public board, so the ranking is v
 - Ravi can mark an idea "covered", optionally with a link to the video/post. Covered ideas move to
   a separate "Already covered" list and can no longer be voted on.
 - Ravi approves or deletes every idea before it is public.
-- Ravi gets an email when a new idea arrives.
 
 ## Non-goals
 
@@ -29,17 +28,16 @@ backlog of content ideas for days he has none. Public board, so the ranking is v
 
 - Storage: existing Upstash KV via `lib/token-store.ts` (REST, no new dependency). Feature shows a
   calm "Ideas board is unavailable right now" state when KV is off.
-- Web3Forms free plan only accepts browser-side calls (server calls get 403). So the notification
-  email is sent from the browser after a successful submit, and must not contain any secret.
-- Separate Web3Forms form with its own key: `NEXT_PUBLIC_WEB3FORMS_IDEAS_KEY`, captcha OFF there.
-- No captcha on the ideas form (Ravi's call: only two new env vars). The shared Web3Forms hCaptcha
-  key can't be verified by our server. Spam is contained instead by: manual approval (nothing
+- No email notification. Ravi checks `/creators/review` for new ideas. (Web3Forms removed: its email
+  was only a ping and its key is public, so it could be forged.)
+- hCaptcha on the ideas form and on the `/creators/review` unlock, verified server-side with
+  `HCAPTCHA_SECRET` (`lib/hcaptcha.ts`). After one unlock an HttpOnly cookie skips the review
+  captcha for 12h. Without the secret the check is off (local dev). Spam is also contained by: manual approval (nothing
   public without Ravi's click), per-IP-hash rate limit, a hidden honeypot field (filled = silently
   accepted, not saved), and a cap of 100 pending ideas (new submits get 503 "Inbox full, try later"
   until Ravi clears the queue).
-- New env, exactly two: `IDEAS_ADMIN_KEY`, `NEXT_PUBLIC_WEB3FORMS_IDEAS_KEY`. Add to `.env.example`.
-- The Web3Forms email is a best-effort ping. Its key is public, so bots can forge emails; the
-  review page is the only source of truth and forged emails never create ideas. (Builder call.)
+- Env: `IDEAS_ADMIN_KEY`, `HCAPTCHA_SECRET` (new), `NEXT_PUBLIC_HCAPTCHA_SITE_KEY` (now Ravi's own
+  key; `/contact` hardcodes the Web3Forms key instead). Add to `.env.example`.
 - Site copy is English, matching the rest of `/creators`.
 
 ## Approaches considered
@@ -94,9 +92,7 @@ backlog of content ideas for days he has none. Public board, so the ranking is v
 
 - Heading "What should I cover next?" + short line.
 - Form: idea textarea (counter to 280), optional name, hidden honeypot, submit button.
-  On success: "Thanks, your idea is in review. It shows up here once approved." Then browser
-  fires the Web3Forms email (`subject: New content idea`, text, name, link to `/creators/review`).
-  Email failure is silent (idea is already saved).
+  On success: "Thanks, your idea is in review. It shows up here once approved."
 - List: approved ideas by score. Each row: up and down buttons (`aria-pressed`, labelled
   "Upvote"/"Downvote", 44px targets), score shown as text. Clicking the active button removes the
   vote. Own votes remembered in `localStorage` to show state; server is the real guard.
