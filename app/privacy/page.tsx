@@ -38,6 +38,12 @@ export default function Page() {
           store or log it. To protect the free lookup quota, a hashed counter of your IP is kept for
           60 seconds. Both services apply their own privacy policies.
         </p>
+        <h2>Content ideas</h2>
+        <p>
+          Content ideas you submit (text and optional name) are stored until I cover or delete them.
+          Votes are stored against a hashed version of your IP, never the IP itself. When you send
+          an idea, your browser also emails it to me through Web3Forms.
+        </p>
         <h2>AI chat</h2>
         <p>
           Questions you type into the chat or terminal assistant are sent to a third-party AI
