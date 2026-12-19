@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowRight, CircleAlert, Eye, EyeOff, Lock } from "lucide-react";
+import { Tabs } from "radix-ui";
 import { useCallback, useEffect, useState } from "react";
 import { btnPrimary, EmptyState, field, Section } from "@/components/ui/primitives";
 
@@ -249,40 +250,54 @@ export function Review() {
     ["Open", lists.approved, ["cover", "delete"]],
     ["Covered", lists.covered, ["reopen", "delete"]],
   ];
+  const EMPTY: Record<string, string> = {
+    Pending: "No ideas waiting for review.",
+    Open: "No approved ideas yet.",
+    Covered: "Nothing marked covered yet.",
+  };
   return (
     <Section h1 id="review" title="Review ideas">
-      <div className="mb-10 flex flex-wrap items-center gap-3">
-        <dl className="mr-auto flex flex-wrap gap-x-6 gap-y-1 font-mono text-sm">
-          {groups.map(([title, items]) => (
-            <div key={title} className="flex gap-2">
-              <dt className="text-faint">{title}</dt>
-              <dd>{items.length}</dd>
-            </div>
-          ))}
-        </dl>
-        <button type="button" className={btn} disabled={checking} onClick={() => load(key)}>
-          {checking ? "Refreshing..." : "Refresh"}
-        </button>
-        <button type="button" className={`${btn} inline-flex items-center gap-2`} onClick={lock}>
-          <Lock className="size-4" aria-hidden /> Lock
-        </button>
-      </div>
-      {groups.map(([title, items, actions]) => (
-        <section key={title} aria-labelledby={`g-${title}`} className="mb-12">
-          <h2 id={`g-${title}`} className="mb-3 text-xl font-medium">
-            {title} ({items.length})
-          </h2>
-          {items.length ? (
-            <ul className="border-y border-line">
-              {items.map((i) => (
-                <Item key={i.id} idea={i} actions={actions} onAct={act} />
-              ))}
-            </ul>
-          ) : (
-            <EmptyState>Nothing here.</EmptyState>
-          )}
-        </section>
-      ))}
+      <Tabs.Root defaultValue="Pending">
+        <div className="flex flex-wrap items-end gap-3 border-b border-line">
+          <Tabs.List aria-label="Idea status" className="mr-auto flex overflow-x-auto">
+            {groups.map(([title, items]) => (
+              <Tabs.Trigger
+                key={title}
+                value={title}
+                className="-mb-px inline-flex min-h-11 items-center gap-2 border-b-2 border-transparent px-4 text-sm font-medium whitespace-nowrap text-muted outline-none hover:text-fg focus-visible:bg-tint data-[state=active]:border-violet data-[state=active]:text-fg"
+              >
+                {title}
+                <span className="rounded-full bg-tint px-2 font-mono text-xs">{items.length}</span>
+              </Tabs.Trigger>
+            ))}
+          </Tabs.List>
+          <div className="flex gap-2 pb-2">
+            <button type="button" className={btn} disabled={checking} onClick={() => load(key)}>
+              {checking ? "Refreshing..." : "Refresh"}
+            </button>
+            <button
+              type="button"
+              className={`${btn} inline-flex items-center gap-2`}
+              onClick={lock}
+            >
+              <Lock className="size-4" aria-hidden /> Lock
+            </button>
+          </div>
+        </div>
+        {groups.map(([title, items, actions]) => (
+          <Tabs.Content key={title} value={title} className="pt-6 outline-none">
+            {items.length ? (
+              <ul className="border-y border-line">
+                {items.map((i) => (
+                  <Item key={i.id} idea={i} actions={actions} onAct={act} />
+                ))}
+              </ul>
+            ) : (
+              <EmptyState>{EMPTY[title]}</EmptyState>
+            )}
+          </Tabs.Content>
+        ))}
+      </Tabs.Root>
     </Section>
   );
 }
