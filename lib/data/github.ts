@@ -191,7 +191,6 @@ async function fetchContributions(user: string, headers: HeadersInit) {
 
 export async function getGithub(): Promise<Widget<GH>> {
   "use cache";
-  cacheLife("hours");
   const user = profile.github;
   const { githubToken: token } = serverEnv();
   const headers: HeadersInit = {
@@ -207,6 +206,7 @@ export async function getGithub(): Promise<Widget<GH>> {
     const cc = token ? await fetchContributions(user, headers) : null;
     const contrib = cc ? parseContributions(cc) : null;
     const own = repos.filter((r) => !r.fork);
+    cacheLife("hours");
     return {
       sample: !contrib,
       data: {
@@ -229,7 +229,12 @@ export async function getGithub(): Promise<Widget<GH>> {
       },
     };
   } catch (err) {
-    reportError("github", err);
+    // Sample data is only cached briefly, so real stats return once the API recovers.
+    cacheLife("minutes");
+    // 403/429 = rate limit (60/h without GITHUB_TOKEN): expected, not a Sentry-worthy bug.
+    if (err instanceof Error && /^(403|429) /.test(err.message))
+      console.warn(`[github] rate limited, showing sample data: ${err.message}`);
+    else reportError("github", err);
     return { data: sample, sample: true };
   }
 }
