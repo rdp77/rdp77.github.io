@@ -20,6 +20,13 @@ async function call(path: string, init: RequestInit = {}): Promise<string | null
   }
 }
 
+export const kvOn = on;
+
+// Any Redis command as a JSON array body: values with "/", "?" or "%" survive intact.
+export function kv(...args: (string | number)[]): Promise<unknown> {
+  return call("", { method: "POST", body: JSON.stringify(args.map(String)) });
+}
+
 // Shared fixed-window counter (rate limiting across instances); null when KV is off or down.
 export async function bump(key: string, ttl: number): Promise<number | null> {
   const k = encodeURIComponent(key);
