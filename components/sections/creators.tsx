@@ -373,7 +373,7 @@ function Instagram() {
                   src={p.thumb}
                   alt={p.caption.slice(0, 100)}
                   loading="lazy"
-                  // Signed fbcdn URLs expire; hide the broken image, leaving the grey tile.
+                  // If the thumb proxy fails, hide the broken image, leaving the grey tile.
                   onError={(e) => (e.currentTarget.hidden = true)}
                   className="size-full object-cover transition-transform group-hover:scale-105"
                 />

@@ -38,6 +38,28 @@ async function accessToken() {
   });
 }
 
+// Share one access token across the feed and every thumbnail lookup, so a burst of cover
+// requests doesn't each burn a refresh-token rotation. Expires well inside the 24h lifetime.
+async function sharedToken() {
+  "use cache";
+  cacheLife({ revalidate: 6 * 3600, expire: 20 * 3600 });
+  return accessToken();
+}
+
+// Fresh signed cover URL for one of the user's videos (/v2/video/query/ refreshes the TTL).
+export async function tiktokCover(id: string): Promise<string | null> {
+  if (!process.env.TIKTOK_REFRESH_TOKEN) return null;
+  const r = await fetch(`${API}/video/query/?fields=id,cover_image_url`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${await sharedToken()}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ filters: { video_ids: [id] } }),
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!r.ok) throw new Error(`tiktok query ${r.status}`);
+  const j = await r.json();
+  return (j.data?.videos?.[0]?.cover_image_url as string | undefined) ?? null;
+}
+
 // Stats need the user.info.stats scope; without it fall back to the avatar alone.
 async function userInfo(token: string) {
   const get = (fields: string) =>
@@ -65,9 +87,9 @@ export async function getTiktok(): Promise<Tt> {
   "use cache";
   cacheLife("hours");
   if (!process.env.TIKTOK_REFRESH_TOKEN) return { videos: [] };
-  const token = await accessToken();
+  const token = await sharedToken();
   const user = await userInfo(token).catch(() => ({ avatar: null, stats: null }));
-  const r = await fetch(`${API}/video/list/?fields=id,title,cover_image_url,share_url,view_count`, {
+  const r = await fetch(`${API}/video/list/?fields=id,title,share_url,view_count`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({ max_count: 12 }),
@@ -77,16 +99,11 @@ export async function getTiktok(): Promise<Tt> {
   return {
     ...user,
     videos: (j.data?.videos ?? []).map(
-      (v: {
-        id: string;
-        title: string;
-        cover_image_url: string;
-        share_url: string;
-        view_count: number;
-      }) => ({
+      (v: { id: string; title: string; share_url: string; view_count: number }) => ({
         id: v.id,
         title: v.title,
-        thumb: v.cover_image_url,
+        // cover_image_url is signed and expires within hours; serve it via the id proxy.
+        thumb: `/api/tiktok/thumb/${v.id}`,
         url: v.share_url,
         views: v.view_count,
       }),

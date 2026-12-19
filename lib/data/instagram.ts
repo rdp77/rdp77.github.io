@@ -35,12 +35,29 @@ async function keepAlive(token: string) {
 }
 
 // Instagram API with Instagram Login: long-lived token (60d), KV first, env as the seed.
+async function currentToken() {
+  const seed = (await tokens.get("instagram:token")) ?? process.env.INSTAGRAM_ACCESS_TOKEN;
+  return seed ? keepAlive(seed) : null;
+}
+
+// Fresh signed image URL for one of the user's posts. Reels/videos expose the still as
+// thumbnail_url (media_url is the mp4); carousels give their first image as media_url.
+export async function instagramCover(id: string): Promise<string | null> {
+  const token = await currentToken();
+  if (!token) return null;
+  const r = await fetch(`${API}/${id}?fields=media_url,thumbnail_url&access_token=${token}`, {
+    signal: AbortSignal.timeout(8000),
+  });
+  const j = await r.json().catch(() => null);
+  if (!r.ok) throw new Error(`instagram ${id} ${r.status}: ${j?.error?.message ?? "no body"}`);
+  return (j?.thumbnail_url ?? j?.media_url ?? null) as string | null;
+}
+
 export async function getInstagram(): Promise<Ig> {
   "use cache";
   cacheLife("hours");
-  const seed = (await tokens.get("instagram:token")) ?? process.env.INSTAGRAM_ACCESS_TOKEN;
-  if (!seed) return { posts: [], avatar: null, stats: null };
-  const token = await keepAlive(seed);
+  const token = await currentToken();
+  if (!token) return { posts: [], avatar: null, stats: null };
   const q = (p: string, fields: string) =>
     fetch(`${API}/${p}?fields=${fields}&access_token=${token}`, {
       signal: AbortSignal.timeout(8000),
@@ -53,17 +70,11 @@ export async function getInstagram(): Promise<Ig> {
     });
   const [me, media] = await Promise.all([
     q("me", "profile_picture_url,followers_count,follows_count,media_count"),
-    q(
-      "me/media",
-      "id,media_type,media_product_type,media_url,thumbnail_url,permalink,caption&limit=12",
-    ),
+    q("me/media", "id,media_product_type,permalink,caption&limit=12"),
   ]);
   type RawPost = {
     id: string;
-    media_type: string;
     media_product_type?: string;
-    media_url: string;
-    thumbnail_url?: string;
     permalink: string;
     caption?: string;
   };
@@ -87,7 +98,8 @@ export async function getInstagram(): Promise<Ig> {
     stats: { posts: me.media_count, followers: me.followers_count, following: me.follows_count },
     posts: raw.map((p, i) => ({
       id: p.id,
-      thumb: p.thumbnail_url ?? p.media_url,
+      // Signed fbcdn URLs expire; serve the image via the id proxy instead.
+      thumb: `/api/instagram/thumb/${p.id}`,
       url: p.permalink,
       caption: p.caption ?? "",
       views: views[i],
