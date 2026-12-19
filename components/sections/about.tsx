@@ -1,9 +1,9 @@
 import { story, skills, experience, education, achievements, profile } from "@/lib/profile";
 import { Section, TechIcon, btnPrimary } from "@/components/ui/primitives";
 import { Reveal, Stagger, StaggerItem } from "@/components/ui/motion";
-import Image from "next/image";
 import { Download } from "lucide-react";
 import { ResumeMenu } from "@/components/resume-menu";
+import { AsciiAvatar } from "@/components/ascii-avatar";
 
 const toc = [
   { id: "story", label: "Story" },
@@ -64,13 +64,7 @@ export function About() {
                 Story
               </h3>
               <div className="mt-4 flex flex-col gap-6 sm:flex-row sm:items-start">
-                <Image
-                  src="/avatar.webp"
-                  alt={`Foto ${profile.name}`}
-                  width={200}
-                  height={200}
-                  className="size-40 shrink-0 rounded-2xl object-cover sm:size-48"
-                />
+                <AsciiAvatar alt={`Foto ${profile.name}`} className="size-40 sm:size-48" />
                 <div className="max-w-2xl space-y-4 text-muted">
                   {story.map((p) => (
                     <p key={p}>{p}</p>
