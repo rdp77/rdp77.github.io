@@ -219,7 +219,12 @@ export function AsciiAvatar({ alt, className = "" }: { alt: string; className?: 
     document.addEventListener("visibilitychange", onVisibility);
 
     let disposed = false;
-    document.fonts.load(`12px ${family}`).finally(() => {
+    // Wait for the primary mono face only: next/font's "… Fallback" face is
+    // local("Arial"), which rejects with NetworkError where Arial isn't installed.
+    // A failed load is fine — the canvas just falls back to the next family.
+    const primary = family.split(",")[0].trim();
+    const fontReady = document.fonts.load(`12px ${primary}`).catch(() => undefined);
+    fontReady.then(() => {
       // Effect may have been torn down (StrictMode, fast navigation) before fonts loaded.
       if (disposed) return;
       ro.observe(el);
