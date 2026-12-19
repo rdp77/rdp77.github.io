@@ -138,5 +138,8 @@ export function TechIcon({
   );
 }
 
+export const field =
+  "w-full rounded-sm border border-line bg-bg px-3 py-2.5 text-sm placeholder:text-faint focus:border-fg focus-visible:outline-2 focus-visible:outline-offset-2";
+
 export const btnPrimary =
   "inline-flex items-center gap-2 rounded-sm bg-inverse-bg px-5 py-2.5 text-base font-medium text-inverse-fg transition-opacity hover:opacity-85";

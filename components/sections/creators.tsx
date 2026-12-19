@@ -10,6 +10,7 @@ import type { Yt } from "@/lib/data/youtube";
 import type { Tt } from "@/lib/data/tiktok";
 import type { Ig } from "@/lib/data/instagram";
 import { SocialIcon } from "@/components/social-icon";
+import { Ideas } from "@/components/sections/ideas";
 
 const soon = (
   <span className="rounded-sm bg-carbon px-2 py-0.5 font-mono text-xs text-white">Coming soon</span>
@@ -432,6 +433,7 @@ export function Creators() {
           </Tabs.Content>
         ))}
       </Tabs.Root>
+      <Ideas />
     </Section>
   );
 }

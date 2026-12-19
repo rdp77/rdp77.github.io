@@ -2,13 +2,11 @@
 
 import { useRef, useState } from "react";
 import HCaptcha from "@hcaptcha/react-hcaptcha";
-import { Section, btnPrimary } from "@/components/ui/primitives";
+import { Section, btnPrimary, field } from "@/components/ui/primitives";
 import { ContactAside } from "@/components/contact-aside";
 import { validateContact, submitContact, type ContactErrors } from "@/lib/contact";
 
 type State = "idle" | "loading" | "success" | "error";
-const field =
-  "w-full rounded-sm border border-line bg-bg px-3 py-2.5 text-sm placeholder:text-faint focus:border-fg focus-visible:outline-2 focus-visible:outline-offset-2";
 
 function FieldError({ id, message }: { id?: string; message?: string }) {
   return message ? (
