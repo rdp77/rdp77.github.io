@@ -67,7 +67,7 @@ function IdeaForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="grid max-w-2xl gap-4">
+    <form onSubmit={onSubmit} noValidate className="grid gap-4">
       <div>
         <label htmlFor="idea-text" className="mb-1.5 block text-sm font-medium">
           Your idea

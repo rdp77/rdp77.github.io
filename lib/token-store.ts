@@ -1,3 +1,5 @@
+import { sampleKv } from "@/lib/memory-kv";
+
 // Tiny Upstash Redis REST client (Vercel KV / Upstash both speak it), no dependency.
 // Silent no-op when unset: local dev and tests fall back to the env token.
 const url = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL;
@@ -22,8 +24,14 @@ async function call(path: string, init: RequestInit = {}): Promise<string | null
 
 // Any Redis command as a JSON array body: values with "/", "?" or "%" survive intact.
 // Unlike call(), throws when KV is off or failing, so callers can tell "down" from "empty".
+let local: ReturnType<typeof sampleKv> | null = null;
 export async function kv(...args: (string | number)[]): Promise<unknown> {
-  if (!on) throw new Error("KV not configured");
+  if (!on) {
+    // `next dev` without KV: in-memory sample data, reset on server restart. Never in production.
+    if (process.env.NODE_ENV !== "development") throw new Error("KV not configured");
+    local ??= sampleKv();
+    return local.kv(...args);
+  }
   const r = await fetch(`${url}`, {
     method: "POST",
     headers: { Authorization: `Bearer ${auth}` },

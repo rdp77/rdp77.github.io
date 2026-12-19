@@ -1,8 +1,8 @@
-// In-memory stand-in for the Upstash commands lib/ideas.ts uses. Each call yields a tick so
-// parallel callers interleave like real network round-trips.
+// In-memory stand-in for the Upstash commands lib/ideas.ts uses. Backs tests and local dev
+// without KV. Each call yields a tick so parallel callers interleave like real round-trips.
 type Val = string | Set<string> | Map<string, string>;
 
-export function fakeKv() {
+export function memoryKv() {
   const db = new Map<string, Val>();
   const counters = new Map<string, number>();
   const hash = (k: string) => {
@@ -91,6 +91,8 @@ export function fakeKv() {
   }
 
   const api = {
+    hash,
+    set,
     kvOn: true,
     kv,
     bump: async (key: string) => {
@@ -108,4 +110,28 @@ export function fakeKv() {
     db,
   };
   return api;
+}
+
+// Sample board for `next dev` without KV env, so the ideas UI has something to show.
+const SAMPLE: [string, string, string, number, number, string?][] = [
+  ["How I structure a Next.js portfolio with live data from six APIs", "Ana", "approved", 12, 1],
+  ["Biome vs ESLint + Prettier after a month of real use", "", "approved", 7, 0],
+  ["A day in my life as a developer and content creator", "Budi", "approved", 4, 2],
+  ["Self-hosting vs Vercel for side projects", "", "approved", 1, 3],
+  ["Building an AI chat on a free Groq tier", "", "covered", 9, 0, "https://youtube.com"],
+  ["What do you use for screen recording?", "Citra", "pending", 0, 0],
+];
+
+export function sampleKv() {
+  const store = memoryKv();
+  SAMPLE.forEach(([text, name, status, up, down, url], i) => {
+    const id = `sample${i}`;
+    const h = store.hash(`ideas:${id}`);
+    for (const [k, v] of Object.entries({ text, name, status, up, down, at: i, url: url ?? "" }))
+      if (v !== "") h.set(k, String(v));
+    if (status === "pending") store.set("ideas:pending").add(id);
+    else if (status === "covered") store.hash("z:ideas:covered").set(id, String(i));
+    else store.hash("z:ideas:votes").set(id, String(up - down));
+  });
+  return store;
 }

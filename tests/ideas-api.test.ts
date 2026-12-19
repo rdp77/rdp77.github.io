@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { fakeKv } from "./helpers/fake-kv";
+import type { memoryKv } from "@/lib/memory-kv";
 
-const fake = vi.hoisted(() => ({ current: null as ReturnType<typeof fakeKv> | null }));
+const fake = vi.hoisted(() => ({ current: null as ReturnType<typeof memoryKv> | null }));
 vi.mock("@/lib/token-store", async () => {
-  const { fakeKv } = await import("./helpers/fake-kv");
-  fake.current = fakeKv();
+  const { memoryKv } = await import("@/lib/memory-kv");
+  fake.current = memoryKv();
   return new Proxy(fake.current, { get: (t, k) => t[k as keyof typeof t] });
 });
 
