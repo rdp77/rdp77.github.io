@@ -1,8 +1,8 @@
 "use client";
 
 import { Tabs } from "radix-ui";
-import { ArrowDown, Eye, Lightbulb, Play, ThumbsUp } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ArrowDown, ChevronDown, Eye, Lightbulb, Play, ThumbsUp } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { m } from "motion/react";
 import { Section } from "@/components/ui/primitives";
 import { profile } from "@/lib/profile";
@@ -48,6 +48,45 @@ function Avatar({ src }: Readonly<{ src: string }>) {
       onError={() => setUrl("/avatar.webp")}
       className="size-10 rounded-full object-cover"
     />
+  );
+}
+
+// Phones: show the first `limit` items and a "Show all" button, so the ideas section below the
+// tabs isn't buried under 12 tall thumbnails. CSS-only hiding, so desktop and SSR are untouched.
+const CLAMP: Record<number, string> = {
+  3: "max-sm:[&>ul>li:nth-child(n+4)]:hidden",
+  6: "max-sm:[&>ul>li:nth-child(n+7)]:hidden",
+};
+function Clamp({
+  count,
+  limit = 6,
+  children,
+}: Readonly<{ count: number; limit?: 3 | 6; children: React.ReactNode }>) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  if (count <= limit) return <>{children}</>;
+  return (
+    <div ref={ref} className={open ? undefined : CLAMP[limit]}>
+      {children}
+      {!open && (
+        <div className="px-4 pb-4 sm:hidden">
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(true);
+              // Keep keyboard users in place: focus the first item that was hidden.
+              requestAnimationFrame(() =>
+                ref.current?.querySelector<HTMLElement>(`ul>li:nth-child(${limit + 1}) a`)?.focus(),
+              );
+            }}
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 border border-line text-sm font-medium hover:bg-tint focus-visible:outline-2 focus-visible:outline-offset-2"
+          >
+            Show all {count}
+            <ChevronDown className="size-4" aria-hidden />
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -136,35 +175,37 @@ function TikTok() {
           {live ? "No public videos yet." : "Videos unavailable right now."}
         </p>
       ) : (
-        <ul className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4">
-          {videos.map((v) => (
-            <li key={v.id}>
-              <a
-                href={v.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group relative block aspect-[9/16] overflow-hidden bg-line"
-              >
-                {/* biome-ignore lint/performance/noImgElement: external or OG image */}
-                <img
-                  src={v.thumb}
-                  alt={v.title}
-                  loading="lazy"
-                  className="size-full object-cover transition-transform group-hover:scale-105"
-                />
-                <Play
-                  className="absolute top-1/2 left-1/2 size-9 -translate-x-1/2 -translate-y-1/2 text-white opacity-0 drop-shadow transition-opacity group-hover:opacity-100"
-                  aria-hidden
-                />
-              </a>
-              <p className="mt-2 line-clamp-2 text-xs text-muted">{v.title}</p>
-              <p className="flex items-center gap-1 text-xs text-faint">
-                <Eye className="size-3" aria-hidden />
-                {nf.format(v.views)}
-              </p>
-            </li>
-          ))}
-        </ul>
+        <Clamp count={videos.length}>
+          <ul className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4">
+            {videos.map((v) => (
+              <li key={v.id}>
+                <a
+                  href={v.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group relative block aspect-[9/16] overflow-hidden bg-line"
+                >
+                  {/* biome-ignore lint/performance/noImgElement: external or OG image */}
+                  <img
+                    src={v.thumb}
+                    alt={v.title}
+                    loading="lazy"
+                    className="size-full object-cover transition-transform group-hover:scale-105"
+                  />
+                  <Play
+                    className="absolute top-1/2 left-1/2 size-9 -translate-x-1/2 -translate-y-1/2 text-white opacity-0 drop-shadow transition-opacity group-hover:opacity-100"
+                    aria-hidden
+                  />
+                </a>
+                <p className="mt-2 line-clamp-2 text-xs text-muted">{v.title}</p>
+                <p className="flex items-center gap-1 text-xs text-faint">
+                  <Eye className="size-3" aria-hidden />
+                  {nf.format(v.views)}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </Clamp>
       )}
     </div>
   );
@@ -178,83 +219,87 @@ const PLAY =
 
 function WideGrid({ items }: Readonly<{ items: YtVideo[] }>) {
   return (
-    <ul className="grid gap-5 p-4 sm:grid-cols-2 lg:grid-cols-3">
-      {items.map((v) => (
-        <li key={v.id}>
-          <a
-            href={`https://www.youtube.com/watch?v=${v.id}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="group block"
-          >
-            <div className="relative aspect-video overflow-hidden bg-line">
-              {/* biome-ignore lint/performance/noImgElement: external or OG image */}
-              <img
-                src={v.thumb}
-                alt=""
-                loading="lazy"
-                className="size-full object-cover transition-transform group-hover:scale-105"
-              />
-              <Play className={PLAY} aria-hidden />
-            </div>
-            <p className="mt-3 line-clamp-2 text-sm font-medium group-hover:text-violet">
-              {v.title}
-            </p>
-            <p className="mt-1 flex items-center gap-3 text-xs text-faint">
-              <span className="inline-flex items-center gap-1">
-                <Eye size={12} />
-                {nf.format(v.views)} views
-              </span>
-              {v.likes != null && (
+    <Clamp count={items.length} limit={3}>
+      <ul className="grid gap-5 p-4 sm:grid-cols-2 lg:grid-cols-3">
+        {items.map((v) => (
+          <li key={v.id}>
+            <a
+              href={`https://www.youtube.com/watch?v=${v.id}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group block"
+            >
+              <div className="relative aspect-video overflow-hidden bg-line">
+                {/* biome-ignore lint/performance/noImgElement: external or OG image */}
+                <img
+                  src={v.thumb}
+                  alt=""
+                  loading="lazy"
+                  className="size-full object-cover transition-transform group-hover:scale-105"
+                />
+                <Play className={PLAY} aria-hidden />
+              </div>
+              <p className="mt-3 line-clamp-2 text-sm font-medium group-hover:text-violet">
+                {v.title}
+              </p>
+              <p className="mt-1 flex items-center gap-3 text-xs text-faint">
                 <span className="inline-flex items-center gap-1">
-                  <ThumbsUp size={12} />
-                  {nf.format(v.likes)}
+                  <Eye size={12} />
+                  {nf.format(v.views)} views
                 </span>
-              )}
-              <time dateTime={v.published}>
-                {new Date(v.published).toLocaleDateString("en", {
-                  timeZone: "UTC",
-                  year: "numeric",
-                  month: "short",
-                  day: "numeric",
-                })}
-              </time>
-            </p>
-          </a>
-        </li>
-      ))}
-    </ul>
+                {v.likes != null && (
+                  <span className="inline-flex items-center gap-1">
+                    <ThumbsUp size={12} />
+                    {nf.format(v.likes)}
+                  </span>
+                )}
+                <time dateTime={v.published}>
+                  {new Date(v.published).toLocaleDateString("en", {
+                    timeZone: "UTC",
+                    year: "numeric",
+                    month: "short",
+                    day: "numeric",
+                  })}
+                </time>
+              </p>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </Clamp>
   );
 }
 
 function ShortGrid({ items }: Readonly<{ items: YtVideo[] }>) {
   return (
-    <ul className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4">
-      {items.map((v) => (
-        <li key={v.id}>
-          <a
-            href={`https://www.youtube.com/shorts/${v.id}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="group relative block aspect-9/16 overflow-hidden bg-line"
-          >
-            {/* biome-ignore lint/performance/noImgElement: external or OG image */}
-            <img
-              src={v.thumb}
-              alt={v.title}
-              loading="lazy"
-              className="size-full object-cover transition-transform group-hover:scale-105"
-            />
-            <Play className={PLAY} aria-hidden />
-          </a>
-          <p className="mt-2 line-clamp-2 text-xs text-muted">{v.title}</p>
-          <p className="flex items-center gap-1 text-xs text-faint">
-            <Eye className="size-3" aria-hidden />
-            {nf.format(v.views)}
-          </p>
-        </li>
-      ))}
-    </ul>
+    <Clamp count={items.length}>
+      <ul className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4">
+        {items.map((v) => (
+          <li key={v.id}>
+            <a
+              href={`https://www.youtube.com/shorts/${v.id}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group relative block aspect-9/16 overflow-hidden bg-line"
+            >
+              {/* biome-ignore lint/performance/noImgElement: external or OG image */}
+              <img
+                src={v.thumb}
+                alt={v.title}
+                loading="lazy"
+                className="size-full object-cover transition-transform group-hover:scale-105"
+              />
+              <Play className={PLAY} aria-hidden />
+            </a>
+            <p className="mt-2 line-clamp-2 text-xs text-muted">{v.title}</p>
+            <p className="flex items-center gap-1 text-xs text-faint">
+              <Eye className="size-3" aria-hidden />
+              {nf.format(v.views)}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </Clamp>
   );
 }
 
@@ -360,35 +405,37 @@ function Instagram() {
           {live ? "No posts yet." : "Posts unavailable right now."}
         </p>
       ) : (
-        <ul className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4">
-          {posts.map((p) => (
-            <li key={p.id}>
-              <a
-                href={p.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group relative block aspect-[4/5] overflow-hidden bg-line"
-              >
-                {/* biome-ignore lint/performance/noImgElement: external or OG image */}
-                <img
-                  src={p.thumb}
-                  alt={p.caption.slice(0, 100)}
-                  loading="lazy"
-                  // If the thumb proxy fails, hide the broken image, leaving the grey tile.
-                  onError={(e) => (e.currentTarget.hidden = true)}
-                  className="size-full object-cover transition-transform group-hover:scale-105"
-                />
-              </a>
-              {p.caption && <p className="mt-2 line-clamp-2 text-xs text-muted">{p.caption}</p>}
-              {p.views != null && (
-                <p className="flex items-center gap-1 text-xs text-faint">
-                  <Eye className="size-3" aria-hidden />
-                  {nf.format(p.views)}
-                </p>
-              )}
-            </li>
-          ))}
-        </ul>
+        <Clamp count={posts.length}>
+          <ul className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4">
+            {posts.map((p) => (
+              <li key={p.id}>
+                <a
+                  href={p.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group relative block aspect-[4/5] overflow-hidden bg-line"
+                >
+                  {/* biome-ignore lint/performance/noImgElement: external or OG image */}
+                  <img
+                    src={p.thumb}
+                    alt={p.caption.slice(0, 100)}
+                    loading="lazy"
+                    // If the thumb proxy fails, hide the broken image, leaving the grey tile.
+                    onError={(e) => (e.currentTarget.hidden = true)}
+                    className="size-full object-cover transition-transform group-hover:scale-105"
+                  />
+                </a>
+                {p.caption && <p className="mt-2 line-clamp-2 text-xs text-muted">{p.caption}</p>}
+                {p.views != null && (
+                  <p className="flex items-center gap-1 text-xs text-faint">
+                    <Eye className="size-3" aria-hidden />
+                    {nf.format(p.views)}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Clamp>
       )}
     </div>
   );
