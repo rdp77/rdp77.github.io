@@ -12,13 +12,30 @@ const NOISE = "$@B%8&WM#*oahkbdpqwmZO0QLCJUYXzcvunxrjft/|()1{}[]?-_+~<>i!lI;:,^`
 const EDGE = 0.14; // width of the scrambling front, as a share of the sweep
 const INTRO_MS = 1400;
 const HOVER_MS = 650;
+const DROPS = 7; // idle "digital rain" streams falling through the art
+const IDLE_FPS = 30;
+
+type Drop = { col: number; head: number; speed: number; len: number };
+const spawn = (d: Drop, fresh: boolean) => {
+  d.col = Math.floor(Math.random() * COLS);
+  d.head = fresh ? -Math.random() * ROWS * 1.5 : -Math.random() * ROWS * 0.6;
+  d.speed = 9 + Math.random() * 12; // rows per second
+  d.len = 5 + Math.floor(Math.random() * 8);
+};
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const ease = (t: number) => 1 - (1 - t) ** 3;
+// Cheap deterministic 0–1 hash for the sparse idle glyph flicker.
+const hash = (i: number, t: number) => {
+  const x = Math.sin(i * 12.9898 + t * 78.233) * 43758.5453;
+  return x - Math.floor(x);
+};
 
 /**
  * Photo shown as ASCII art (made with ascii-magic.com). It decodes in when
- * scrolled into view; hovering (tapping on touch) clears the glyphs in a
+ * scrolled into view, then keeps a quiet Matrix-style rain and glyph flicker
+ * running while idle (paused off-screen, in background tabs and for reduced
+ * motion); hovering (tapping on touch) clears the glyphs in a
  * ripple from the pointer to reveal the real photo, and leaving rebuilds them.
  * Drawn on a canvas so each glyph sits in an exact, pixel-snapped grid cell
  * aligned with the photo underneath, whatever the box size.
@@ -51,6 +68,17 @@ export function AsciiAvatar({ alt, className = "" }: { alt: string; className?: 
     let oy = ROWS / 2;
     let raf = 0;
     let last = 0;
+    let lastDraw = 0;
+    let inView = false;
+    const drops: Drop[] = Array.from({ length: DROPS }, () => {
+      const d = { col: 0, head: 0, speed: 0, len: 0 };
+      spawn(d, true);
+      return d;
+    });
+    const rain = new Float32Array(COLS * ROWS);
+    // Idle animation runs only once the art is settled, visible and not fully hovered away.
+    const idle = () =>
+      !reduce && intro === 1 && hover < 1 && inView && document.visibilityState === "visible";
 
     const draw = (now: number) => {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -67,6 +95,8 @@ export function AsciiAvatar({ alt, className = "" }: { alt: string; className?: 
       // Farthest corner from the ripple origin, in square units (a cell is 1×2 tall).
       const maxD = Math.hypot(Math.max(ox, COLS - ox), Math.max(oy, ROWS - oy) * 2);
       const snap = (v: number) => Math.round(v * dpr) / dpr;
+      const raining = idle();
+      const flick = Math.floor(now / 90);
 
       for (let r = 0; r < ROWS; r++) {
         const y0 = snap(r * ch);
@@ -89,12 +119,24 @@ export function AsciiAvatar({ alt, className = "" }: { alt: string; className?: 
           const iv = clamp01((q * (1 + EDGE) - di) / EDGE);
           if (iv === 0) continue;
           let glyph = GRID[r][c];
+          let alpha = v * (iv < 1 ? 0.35 + iv * 0.65 : 1);
           if (iv < 1 || v < 1) {
             if (glyph === " " && iv === 1) continue;
             glyph = NOISE[Math.floor(s * 997 + tick) % NOISE.length];
+          } else if (raining) {
+            const rn = rain[i];
+            const blank = glyph === " ";
+            if (rn > 0) {
+              // Head and upper trail scramble; the tail settles back to the real glyph.
+              if (blank || rn > 0.35)
+                glyph = NOISE[Math.floor(s * 997 + tick * 3 + r) % NOISE.length];
+              if (blank) alpha = rn * 0.45;
+            } else if (!blank && hash(i, flick) < 0.006) {
+              glyph = NOISE[Math.floor(s * 997 + flick) % NOISE.length];
+            }
           }
           if (glyph === " ") continue;
-          ctx.globalAlpha = v * (iv < 1 ? 0.35 + iv * 0.65 : 1);
+          ctx.globalAlpha = alpha;
           ctx.fillStyle = fg;
           ctx.fillText(glyph, (x0 + x1) / 2, (y0 + y1) / 2);
         }
@@ -110,9 +152,32 @@ export function AsciiAvatar({ alt, className = "" }: { alt: string; className?: 
         const step = dt / HOVER_MS;
         hover = target > hover ? Math.min(target, hover + step) : Math.max(target, hover - step);
       }
-      draw(now);
-      raf = (introOn && intro < 1) || hover !== target ? requestAnimationFrame(frame) : 0;
-      if (!raf) last = 0;
+      const transitioning = (introOn && intro < 1) || hover !== target;
+      const raining = idle();
+      if (raining) {
+        rain.fill(0);
+        for (const d of drops) {
+          d.head += (d.speed * dt) / 1000;
+          if (d.head - d.len > ROWS) spawn(d, false);
+          const top = Math.floor(d.head);
+          for (let k = 0; k < d.len; k++) {
+            const r = top - k;
+            if (r < 0 || r >= ROWS) continue;
+            const j = r * COLS + d.col;
+            rain[j] = Math.max(rain[j], 1 - k / d.len);
+          }
+        }
+      }
+      // Transitions draw every frame; the idle rain is capped to save battery.
+      if (transitioning || now - lastDraw >= 1000 / IDLE_FPS - 1) {
+        draw(now);
+        lastDraw = now;
+      }
+      raf = transitioning || raining ? requestAnimationFrame(frame) : 0;
+      if (!raf) {
+        last = 0;
+        draw(now); // leave a clean, rain-free frame behind
+      }
     };
     const kick = () => {
       if (!raf) raf = requestAnimationFrame(frame);
@@ -144,15 +209,19 @@ export function AsciiAvatar({ alt, className = "" }: { alt: string; className?: 
     const ro = new ResizeObserver(resize);
     const io = new IntersectionObserver(
       ([entry]) => {
-        if (!entry.isIntersecting) return;
-        introOn = true;
+        inView = entry.isIntersecting;
+        if (inView) introOn = true;
         kick();
-        io.disconnect();
       },
       { threshold: 0.4 },
     );
+    const onVisibility = () => kick();
+    document.addEventListener("visibilitychange", onVisibility);
 
+    let disposed = false;
     document.fonts.load(`12px ${family}`).finally(() => {
+      // Effect may have been torn down (StrictMode, fast navigation) before fonts loaded.
+      if (disposed) return;
       ro.observe(el);
       io.observe(el);
     });
@@ -160,12 +229,14 @@ export function AsciiAvatar({ alt, className = "" }: { alt: string; className?: 
     el.addEventListener("pointerleave", onLeave);
     el.addEventListener("pointerup", onUp);
     return () => {
+      disposed = true;
       cancelAnimationFrame(raf);
       ro.disconnect();
       io.disconnect();
       el.removeEventListener("pointerenter", onEnter);
       el.removeEventListener("pointerleave", onLeave);
       el.removeEventListener("pointerup", onUp);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, []);
 
