@@ -20,6 +20,14 @@ async function call(path: string, init: RequestInit = {}): Promise<string | null
   }
 }
 
+// Shared fixed-window counter (rate limiting across instances); null when KV is off or down.
+export async function bump(key: string, ttl: number): Promise<number | null> {
+  const k = encodeURIComponent(key);
+  const n = Number(await call(`incr/${k}`));
+  if (n === 1) await call(`expire/${k}/${ttl}`);
+  return n > 0 ? n : null;
+}
+
 export const tokens = {
   get: (key: string) => call(`get/${encodeURIComponent(key)}`),
   // ttl in seconds; omit for "keep forever" (refresh tokens).
