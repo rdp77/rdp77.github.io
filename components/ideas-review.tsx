@@ -2,6 +2,7 @@
 
 import { ArrowRight, CircleAlert, Eye, EyeOff, Lock } from "lucide-react";
 import { Tabs } from "radix-ui";
+import { TabList, TabTrigger } from "@/components/ui/tabs";
 import { useCallback, useEffect, useState } from "react";
 import { btnPrimary, EmptyState, field, Section } from "@/components/ui/primitives";
 
@@ -267,33 +268,22 @@ export function Review() {
   };
   return (
     <Section h1 id="review" title="Review ideas">
+      <div className="-mt-4 mb-6 flex flex-wrap justify-end gap-2">
+        <button type="button" className={btn} disabled={checking} onClick={() => load(key)}>
+          {checking ? "Refreshing..." : "Refresh"}
+        </button>
+        <button type="button" className={`${btn} inline-flex items-center gap-2`} onClick={lock}>
+          <Lock className="size-4" aria-hidden /> Lock
+        </button>
+      </div>
       <Tabs.Root defaultValue={lists.pending.length ? "Pending" : "All"}>
-        <div className="flex flex-wrap items-end gap-3 border-b border-line">
-          <Tabs.List aria-label="Idea status" className="mr-auto flex overflow-x-auto">
-            {[["All", all] as const, ...byStatus].map(([title, items]) => (
-              <Tabs.Trigger
-                key={title}
-                value={title}
-                className="-mb-px inline-flex min-h-11 items-center gap-2 border-b-2 border-transparent px-4 text-sm font-medium whitespace-nowrap text-muted outline-none hover:text-fg focus-visible:bg-tint data-[state=active]:border-violet data-[state=active]:text-fg"
-              >
-                {title}
-                <span className="rounded-full bg-tint px-2 font-mono text-xs">{items.length}</span>
-              </Tabs.Trigger>
-            ))}
-          </Tabs.List>
-          <div className="flex gap-2 pb-2">
-            <button type="button" className={btn} disabled={checking} onClick={() => load(key)}>
-              {checking ? "Refreshing..." : "Refresh"}
-            </button>
-            <button
-              type="button"
-              className={`${btn} inline-flex items-center gap-2`}
-              onClick={lock}
-            >
-              <Lock className="size-4" aria-hidden /> Lock
-            </button>
-          </div>
-        </div>
+        <TabList label="Idea status">
+          {[["All", all] as const, ...byStatus].map(([title, items]) => (
+            <TabTrigger key={title} value={title} count={items.length}>
+              {title}
+            </TabTrigger>
+          ))}
+        </TabList>
         <Tabs.Content value="All" className="pt-6 outline-none">
           {all.length ? (
             <ul className="border-y border-line">

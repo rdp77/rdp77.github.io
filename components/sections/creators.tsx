@@ -1,6 +1,7 @@
 "use client";
 
 import { Tabs } from "radix-ui";
+import { TabList, TabTrigger } from "@/components/ui/tabs";
 import { ArrowDown, ChevronDown, Eye, Lightbulb, Play, ThumbsUp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { m } from "motion/react";
@@ -464,20 +465,13 @@ export function Creators() {
         </a>
       </div>
       <Tabs.Root defaultValue="tiktok">
-        <Tabs.List
-          aria-label="Platforms"
-          className="flex [scrollbar-width:none] overflow-x-auto overflow-y-hidden border-b border-line [&::-webkit-scrollbar]:hidden"
-        >
+        <TabList label="Platforms">
           {tabs.map((t) => (
-            <Tabs.Trigger
-              key={t.id}
-              value={t.id}
-              className="-mb-px border-b-2 border-transparent px-4 py-2.5 text-sm font-medium whitespace-nowrap text-muted outline-none hover:text-fg focus-visible:bg-tint data-[state=active]:border-violet data-[state=active]:text-fg"
-            >
+            <TabTrigger key={t.id} value={t.id}>
               {t.label}
-            </Tabs.Trigger>
+            </TabTrigger>
           ))}
-        </Tabs.List>
+        </TabList>
         {tabs.map((t) => (
           <Tabs.Content key={t.id} value={t.id} tabIndex={-1} className="pt-6 outline-none">
             <m.div
