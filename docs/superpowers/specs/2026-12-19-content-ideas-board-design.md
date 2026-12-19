@@ -29,14 +29,13 @@ backlog of content ideas for days he has none. Public board, so the ranking is v
   calm "Ideas board is unavailable right now" state when KV is off.
 - Web3Forms free plan only accepts browser-side calls (server calls get 403). So the notification
   email is sent from the browser after a successful submit, and must not contain any secret.
-- Separate Web3Forms form with its own key: `NEXT_PUBLIC_WEB3FORMS_IDEAS_KEY`. Captcha must be OFF
-  on that Web3Forms form, because our server verifies the hCaptcha token itself and a token
-  verifies only once.
-- Captcha uses Ravi's own (free) hCaptcha account, not the shared Web3Forms site key
-  `50b2fe65-…` (Web3Forms holds that secret, so our server could not verify it). Widget:
-  existing `@hcaptcha/react-hcaptcha`.
-- New env: `NEXT_PUBLIC_HCAPTCHA_IDEAS_SITE_KEY`, `HCAPTCHA_SECRET`, `IDEAS_ADMIN_KEY`,
-  `NEXT_PUBLIC_WEB3FORMS_IDEAS_KEY`. Add to `.env.example`.
+- Separate Web3Forms form with its own key: `NEXT_PUBLIC_WEB3FORMS_IDEAS_KEY`, captcha OFF there.
+- No captcha on the ideas form (Ravi's call: only two new env vars). The shared Web3Forms hCaptcha
+  key can't be verified by our server. Spam is contained instead by: manual approval (nothing
+  public without Ravi's click), per-IP-hash rate limit, a hidden honeypot field (filled = silently
+  accepted, not saved), and a cap of 100 pending ideas (new submits get 503 "Inbox full, try later"
+  until Ravi clears the queue).
+- New env, exactly two: `IDEAS_ADMIN_KEY`, `NEXT_PUBLIC_WEB3FORMS_IDEAS_KEY`. Add to `.env.example`.
 - The Web3Forms email is a best-effort ping. Its key is public, so bots can forge emails; the
   review page is the only source of truth and forged emails never create ideas. (Builder call.)
 - Site copy is English, matching the rest of `/creators`.
@@ -64,9 +63,10 @@ backlog of content ideas for days he has none. Public board, so the ranking is v
 ### API: `app/api/ideas/route.ts`
 
 - `GET` → approved ideas `{ id, text, name, votes }[]`, top 50 by votes. Short CDN cache (60s).
-- `POST { text, name?, captcha }` → validate (text 10..280 chars, name 0..40, trimmed, strip
-  control chars), verify hCaptcha with `HCAPTCHA_SECRET`, rate limit 3 per hour per IP hash via
-  `bump()`, save as pending. Returns `{ id }`. Errors: 400 invalid, 403 captcha, 429 limit, 503 no KV.
+- `POST { text, name?, website }` (`website` = honeypot) → validate (text 10..280 chars, name
+  0..40, trimmed, strip control chars), honeypot check, rate limit 3 per hour per IP hash via
+  `bump()`, pending cap 100, save as pending. Returns `{ id }`. Errors: 400 invalid, 429 limit,
+  503 no KV or queue full.
 - `app/api/ideas/[id]/vote/route.ts` `POST` → only for approved ids; `SADD` voter hash; if newly
   added, `ZINCRBY`. Returns new count. Rate limit 30/min per IP hash. Second vote is a no-op (200,
   same count, `voted: true`).
@@ -83,7 +83,7 @@ backlog of content ideas for days he has none. Public board, so the ranking is v
 ### UI on `/creators` (below the platform tabs)
 
 - Heading "What should I cover next?" + short line.
-- Form: idea textarea (counter to 280), optional name, hCaptcha, submit button.
+- Form: idea textarea (counter to 280), optional name, hidden honeypot, submit button.
   On success: "Thanks, your idea is in review. It shows up here once approved." Then browser
   fires the Web3Forms email (`subject: New content idea`, text, name, link to `/creators/review`).
   Email failure is silent (idea is already saved).
@@ -94,7 +94,7 @@ backlog of content ideas for days he has none. Public board, so the ranking is v
 
 ### Tests (vitest, like `tests/token-store-bump.test.ts`)
 
-- POST validation, captcha failure, rate limit, pending ideas not in GET.
+- POST validation, honeypot, rate limit, pending cap, pending ideas not in GET.
 - Vote dedupe per IP hash; vote on pending id rejected.
 - Admin 401 on wrong key; approve moves idea into GET; delete removes it.
 
