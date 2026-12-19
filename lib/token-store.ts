@@ -24,7 +24,8 @@ async function call(path: string, init: RequestInit = {}): Promise<string | null
 export async function bump(key: string, ttl: number): Promise<number | null> {
   const k = encodeURIComponent(key);
   const n = Number(await call(`incr/${k}`));
-  if (n === 1) await call(`expire/${k}/${ttl}`);
+  // NX on every hit: a lost first EXPIRE heals on the next one instead of locking the key forever.
+  if (n > 0) await call(`expire/${k}/${ttl}/NX`);
   return n > 0 ? n : null;
 }
 

@@ -21,16 +21,23 @@ export function Cursor() {
       ry = y,
       raf = 0;
 
+    // Runs only while the ring is still catching up; idles at 0 frames once it settles.
     const loop = () => {
       rx += (x - rx) * 0.2;
       ry += (y - ry) * 0.2;
+      const settled = Math.abs(x - rx) < 0.1 && Math.abs(y - ry) < 0.1;
+      if (settled) {
+        rx = x;
+        ry = y;
+      }
       r.style.transform = `translate3d(${rx}px,${ry}px,0)`;
       d.style.transform = `translate3d(${x}px,${y}px,0)`;
-      raf = requestAnimationFrame(loop);
+      raf = settled ? 0 : requestAnimationFrame(loop);
     };
     const move = (e: PointerEvent) => {
       x = e.clientX;
       y = e.clientY;
+      if (!raf) raf = requestAnimationFrame(loop);
       r.dataset.on = "1";
       d.dataset.on = "1";
       r.dataset.hover = (e.target as Element | null)?.closest?.(INTERACTIVE) ? "1" : "0";

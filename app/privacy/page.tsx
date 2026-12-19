@@ -35,7 +35,8 @@ export default function Page() {
           The "Your connection" widget on the home page shows your own public IP address, ISP and
           approximate location. Your IP is requested from ipify by your browser and sent by the
           server to ipwho.is to find the ISP and location. The result is shown only to you; I do not
-          store or log it. Both services apply their own privacy policies.
+          store or log it. To protect the free lookup quota, a hashed counter of your IP is kept for
+          60 seconds. Both services apply their own privacy policies.
         </p>
         <h2>AI chat</h2>
         <p>
