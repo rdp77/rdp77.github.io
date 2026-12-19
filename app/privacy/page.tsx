@@ -13,7 +13,7 @@ export default function Page() {
   return (
     <Section id="privacy" title="Privacy Policy" h1>
       <div className="space-y-4 text-muted [&_h2]:mt-8 [&_h2]:text-lg [&_h2]:font-medium [&_h2]:text-fg">
-        <p>Last updated: 12 October 2026.</p>
+        <p>Last updated: 19 December 2026.</p>
         <p>
           This policy covers {siteUrl}, a personal portfolio run by Moh Ravi Dwi Putra (the
           &quot;site&quot;).
@@ -40,9 +40,17 @@ export default function Page() {
         </p>
         <h2>Content ideas</h2>
         <p>
-          Content ideas you submit (text and optional name) are stored until I cover or delete them.
-          Votes are stored against a hashed version of your IP, never the IP itself. When you send
-          an idea, your browser also emails it to me through Web3Forms.
+          Content ideas you submit on the Creators page (the text and an optional name) are stored
+          so I can review them. Approved ideas, including the name you gave, are shown publicly
+          until I delete them; ideas I have covered stay listed as covered. Do not put personal
+          information in an idea. When you send an idea, your browser also emails it to me through
+          Web3Forms, which applies its own privacy policy.
+        </p>
+        <p>
+          To count one vote per person and to limit spam, votes and short-lived rate-limit counters
+          are stored against a keyed hash of your IP address, never the IP itself. Your own votes
+          are also remembered in your browser&apos;s local storage so the buttons show what you
+          picked; clearing site data removes them there.
         </p>
         <h2>AI chat</h2>
         <p>
