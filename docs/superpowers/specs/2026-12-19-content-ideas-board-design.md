@@ -2,20 +2,22 @@
 
 ## Intent
 
-Viewers suggest topics they want Ravi to cover; other viewers upvote them. Ravi gets a ranked
+Viewers suggest topics they want Ravi to cover; other viewers vote them up or down. Ravi gets a ranked
 backlog of content ideas for days he has none. Public board, so the ranking is visible to everyone.
 
 ## Goals
 
 - Anyone can submit an idea (no login) from `/creators`.
-- Approved ideas show on `/creators`, sorted by votes; anyone can upvote once per idea.
+- Approved ideas show on `/creators`, sorted by score (up minus down); one vote per person per
+  idea, either up or down, changeable or removable.
+- Ravi can mark an idea "covered", optionally with a link to the video/post. Covered ideas move to
+  a separate "Already covered" list and can no longer be voted on.
 - Ravi approves or deletes every idea before it is public.
 - Ravi gets an email when a new idea arrives.
 
 ## Non-goals
 
-- Accounts, comments, editing ideas, downvotes, categories.
-- Marking ideas "done" (can come later).
+- Accounts, comments, editing ideas, categories.
 
 ## Anti-goals
 
@@ -53,31 +55,39 @@ backlog of content ideas for days he has none. Public board, so the ranking is v
 
 ### Data (KV keys)
 
-- `ideas:<id>` hash: `text`, `name` (optional), `status` (`pending` | `approved`), `at` (ms).
-- `ideas:pending` set of ids; `ideas:votes` sorted set (score = votes) of approved ids.
-- `ideas:v:<id>` set of voter hashes (SHA-256 of IP, truncated, same scheme as `app/api/ip/route.ts`).
+- `ideas:<id>` hash: `text`, `name` (optional), `status` (`pending` | `approved` | `covered`),
+  `at` (ms), `up`, `down` (counts), `url` (covered link, optional), `coveredAt` (ms).
+- `ideas:pending` set of ids; `ideas:votes` sorted set (score = up - down) of approved ids;
+  `ideas:covered` sorted set (score = coveredAt) of covered ids.
+- `ideas:v:<id>` hash: voter hash → `1` or `-1` (voter hash = SHA-256 of IP, truncated, same
+  scheme as `app/api/ip/route.ts`).
 - `id`: random 10-char base64url.
 - Extend `token-store.ts` with a generic `kv(...args)` command helper (Upstash REST accepts
   `/cmd/arg/arg` paths); keep `tokens` and `bump` as they are.
 
 ### API: `app/api/ideas/route.ts`
 
-- `GET` → approved ideas `{ id, text, name, votes }[]`, top 50 by votes. Short CDN cache (60s).
+- `GET` → `{ open: Idea[], covered: Idea[] }`. `open`: approved, top 50 by score.
+  `covered`: newest 20. `Idea = { id, text, name, up, down, url? }`. Short CDN cache (60s).
 - `POST { text, name?, website }` (`website` = honeypot) → validate (text 10..280 chars, name
   0..40, trimmed, strip control chars), honeypot check, rate limit 3 per hour per IP hash via
   `bump()`, pending cap 100, save as pending. Returns `{ id }`. Errors: 400 invalid, 429 limit,
   503 no KV or queue full.
-- `app/api/ideas/[id]/vote/route.ts` `POST` → only for approved ids; `SADD` voter hash; if newly
-  added, `ZINCRBY`. Returns new count. Rate limit 30/min per IP hash. Second vote is a no-op (200,
-  same count, `voted: true`).
+- `app/api/ideas/[id]/vote/route.ts` `POST { dir: 1 | -1 | 0 }` → only for approved ids (covered
+  and pending get 409/404). Reads the voter's previous vote, stores the new one (`0` = remove),
+  adjusts `up`/`down` and `ZINCRBY` by the difference. Same vote twice is a no-op. Returns
+  `{ up, down, mine }`. Rate limit 30/min per IP hash.
 
 ### Admin: `/creators/review`
 
 - Page with a password field; key kept in `sessionStorage`, sent as `Authorization: Bearer`.
-- `app/api/ideas/admin/route.ts`: `GET` pending list, `POST { id, action: "approve" | "delete" }`.
+- `app/api/ideas/admin/route.ts`: `GET` pending + approved + covered lists,
+  `POST { id, action: "approve" | "delete" | "cover" | "reopen", url? }`.
   Constant-time compare with `IDEAS_ADMIN_KEY`; 401 otherwise; 404 when env unset.
 - Approve: status → approved, move from `ideas:pending` to `ideas:votes` with score 0.
-  Delete: remove hash, set entries, voter set. Delete also works on approved ideas (list both).
+  Cover: status → covered, store `url` (must be `https://`, else 400), move from `ideas:votes` to
+  `ideas:covered`. Reopen: covered → approved, back into `ideas:votes` with its old score.
+  Delete: remove hash, set entries, voter hash. Works on any status.
 - `noindex` metadata; not in sitemap or nav.
 
 ### UI on `/creators` (below the platform tabs)
@@ -87,16 +97,21 @@ backlog of content ideas for days he has none. Public board, so the ranking is v
   On success: "Thanks, your idea is in review. It shows up here once approved." Then browser
   fires the Web3Forms email (`subject: New content idea`, text, name, link to `/creators/review`).
   Email failure is silent (idea is already saved).
-- List: approved ideas by votes, each with an upvote button (`aria-pressed`, count as text, 44px
-  target). Voted ids remembered in `localStorage` to show state; server is the real guard.
+- List: approved ideas by score. Each row: up and down buttons (`aria-pressed`, labelled
+  "Upvote"/"Downvote", 44px targets), score shown as text. Clicking the active button removes the
+  vote. Own votes remembered in `localStorage` to show state; server is the real guard.
+- "Already covered" list below: idea text, "Covered" label + icon (not color only), and a
+  "Watch" link when `url` is set. No vote buttons. Hidden when empty.
 - States: loading skeleton, empty ("No ideas yet. Be the first."), error with retry,
   KV-off message. Keyboard reachable, visible focus, works at 200% zoom.
 
 ### Tests (vitest, like `tests/token-store-bump.test.ts`)
 
 - POST validation, honeypot, rate limit, pending cap, pending ideas not in GET.
-- Vote dedupe per IP hash; vote on pending id rejected.
-- Admin 401 on wrong key; approve moves idea into GET; delete removes it.
+- Vote: up, switch to down, remove; counts and score stay consistent; dedupe per IP hash;
+  vote on pending or covered id rejected.
+- Admin 401 on wrong key; approve moves idea into `open`; cover moves it to `covered` with url;
+  non-https url rejected; reopen restores score; delete removes it.
 
 ## Left to the builder
 
