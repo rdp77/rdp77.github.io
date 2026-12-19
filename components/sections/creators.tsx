@@ -1,7 +1,7 @@
 "use client";
 
 import { Tabs } from "radix-ui";
-import { Play, Eye, ThumbsUp } from "lucide-react";
+import { ArrowDown, Eye, Lightbulb, Play, ThumbsUp } from "lucide-react";
 import { useEffect, useState } from "react";
 import { m } from "motion/react";
 import { Section } from "@/components/ui/primitives";
@@ -403,9 +403,19 @@ export function Creators() {
   ];
   return (
     <Section h1 id="creators" title="Content & community">
-      <p className="-mt-6 mb-8 max-w-xl text-muted">
-        YouTube, TikTok and Instagram show my latest content live.
-      </p>
+      <div className="-mt-6 mb-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+        <p className="max-w-xl text-muted">
+          YouTube, TikTok and Instagram show my latest content live.
+        </p>
+        <a
+          href="#ideas"
+          className="inline-flex min-h-11 items-center gap-2 border border-fg px-4 text-sm font-medium hover:bg-tint focus-visible:outline-2 focus-visible:outline-offset-2"
+        >
+          <Lightbulb className="size-4" aria-hidden />
+          Suggest a topic
+          <ArrowDown className="size-4" aria-hidden />
+        </a>
+      </div>
       <Tabs.Root defaultValue="tiktok">
         <Tabs.List
           aria-label="Platforms"

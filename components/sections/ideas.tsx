@@ -252,7 +252,7 @@ export function Ideas() {
   }
 
   return (
-    <section aria-labelledby="ideas-title" className="mt-16 border-t border-line pt-12">
+    <section id="ideas" aria-labelledby="ideas-title" className="mt-16 border-t border-line pt-12">
       <h2 id="ideas-title" className="text-2xl font-medium md:text-3xl">
         What should I cover next?
       </h2>
