@@ -26,7 +26,7 @@ export default function GlobalError({
       >
         <h1>Something went wrong</h1>
         <p>An unexpected error occurred. Reload to try again.</p>
-        <button onClick={reset} style={{ padding: "0.75rem 1.25rem", minHeight: 44 }}>
+        <button type="button" onClick={reset} style={{ padding: "0.75rem 1.25rem", minHeight: 44 }}>
           Try again
         </button>
       </body>

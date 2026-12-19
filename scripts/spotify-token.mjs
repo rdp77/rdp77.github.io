@@ -31,7 +31,7 @@ const url =
     redirect_uri: redirect,
     scope: "user-read-currently-playing",
   });
-console.log("Open this URL in your browser and approve:\n\n" + url + "\n");
+console.log(`Open this URL in your browser and approve:\n\n${url}\n`);
 
 const server = createServer(async (req, res) => {
   const code = new URL(req.url, "http://127.0.0.1:8888").searchParams.get("code");
@@ -42,13 +42,13 @@ const server = createServer(async (req, res) => {
   const r = await fetch("https://accounts.spotify.com/api/token", {
     method: "POST",
     headers: {
-      Authorization: "Basic " + Buffer.from(`${id}:${secret}`).toString("base64"),
+      Authorization: `Basic ${Buffer.from(`${id}:${secret}`).toString("base64")}`,
       "Content-Type": "application/x-www-form-urlencoded",
     },
     body: new URLSearchParams({ grant_type: "authorization_code", code, redirect_uri: redirect }),
   });
   const j = await r.json();
-  res.end(j.refresh_token ? "Done. Check your terminal." : "Failed: " + JSON.stringify(j));
+  res.end(j.refresh_token ? "Done. Check your terminal." : `Failed: ${JSON.stringify(j)}`);
   console.log(j.refresh_token ? `SPOTIFY_REFRESH_TOKEN=${j.refresh_token}` : j);
   server.close();
 });

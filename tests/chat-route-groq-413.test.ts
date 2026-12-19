@@ -8,8 +8,14 @@ const reportError = vi.fn();
 vi.mock("@/lib/report", () => ({ reportError }));
 vi.mock("@toon-format/toon", () => ({ encode: () => "" }));
 vi.mock("@/lib/profile", () => ({
-  siteUrl: "", profile: { name: "Ravi" }, story: "", projects: [], skills: [],
-  experience: [], education: [], achievements: [],
+  siteUrl: "",
+  profile: { name: "Ravi" },
+  story: "",
+  projects: [],
+  skills: [],
+  experience: [],
+  education: [],
+  achievements: [],
 }));
 const empty = { data: {}, sample: true };
 vi.mock("@/lib/data/wakatime", () => ({ getWakatime: async () => empty }));
@@ -34,14 +40,20 @@ describe("POST /api/chat when every Groq model fails", () => {
 
   it("429, 429, 413 -> rate-limit response, nothing sent to Sentry", async () => {
     const statuses = [429, 429, 413];
-    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: statuses.shift()! })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("{}", { status: statuses.shift()! })),
+    );
     const res = await post("what do you do? 1");
     expect(reportError).not.toHaveBeenCalled(); // FAILS today: reports "groq 413"
     expect(res.status).toBe(429);
   });
 
   it("413 on every model is reported once with the real status", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 413 })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("{}", { status: 413 })),
+    );
     const res = await post("what do you do? 2");
     expect(res.status).toBe(502);
     expect(reportError).toHaveBeenCalledTimes(1);

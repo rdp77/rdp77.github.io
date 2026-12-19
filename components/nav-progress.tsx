@@ -19,6 +19,7 @@ export function NavProgress() {
     document.addEventListener("click", click);
     return () => document.removeEventListener("click", click);
   }, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: path change is the trigger
   useEffect(() => {
     const a = setTimeout(() => setState((s) => (s === "loading" ? "done" : s)), 0);
     const b = setTimeout(() => setState("idle"), 350);

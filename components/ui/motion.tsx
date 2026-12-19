@@ -99,11 +99,11 @@ export function Counter({ value, decimals = 0 }: { value: number; decimals?: num
   const fmt = (n: number) =>
     n.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
   const [text, setText] = useState(fmt(value));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: fmt recreated each render
   useEffect(() => {
     if (!inView || reduce) return;
     const c = animate(0, value, { duration: 1, ease, onUpdate: (v) => setText(fmt(v)) });
     return () => c.stop();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inView, value, reduce]);
   return <span ref={ref}>{text}</span>;
 }

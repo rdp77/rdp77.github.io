@@ -2,7 +2,10 @@ import type { GH } from "../github";
 
 export function sampleWeeks(): GH["weeks"] {
   let s = 7;
-  const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  const rnd = () => {
+    s = (s * 9301 + 49297) % 233280;
+    return s / 233280;
+  };
   return Array.from({ length: 53 }, () =>
     Array.from({ length: 7 }, () => {
       const r = rnd();

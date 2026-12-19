@@ -20,10 +20,8 @@ export function Heatmap({
   return (
     <div>
       <div role="img" aria-label={aria}>
-        <div
-          className="flex gap-[3px] sm:gap-[3px]"
-          onMouseLeave={() => setTip(null)}
-        >
+        {/* biome-ignore lint/a11y/noStaticElementInteractions: hover readout is decorative; data is in the role="img" aria-label */}
+        <div className="flex gap-[3px] sm:gap-[3px]" onMouseLeave={() => setTip(null)}>
           {weeks.map((w, i) => (
             <div
               key={i}
@@ -33,6 +31,7 @@ export function Heatmap({
                 c.l < 0 ? (
                   <span key={j} className="aspect-square" />
                 ) : (
+                  // biome-ignore lint/a11y: hover/tap readout is decorative; data is in the role="img" aria-label
                   <span
                     key={j}
                     onMouseEnter={() => setTip(c.label)}

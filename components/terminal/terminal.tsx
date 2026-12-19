@@ -146,6 +146,7 @@ export function Terminal() {
     return () => document.removeEventListener("keydown", h);
   }, [open]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: scroll to bottom whenever history changes
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
   }, [history]);
@@ -295,11 +296,12 @@ export function Terminal() {
       <div className="px-4 pb-3">
         <div className="mx-auto max-w-4xl">
           {matches.length > 0 && (
-            <ul role="listbox" aria-label="Slash commands" className="mb-2 space-y-0.5">
+            <div role="listbox" aria-label="Slash commands" className="mb-2 space-y-0.5">
               {matches.map((c, i) => (
-                <li
+                <div
                   key={c.name}
                   role="option"
+                  tabIndex={-1}
                   aria-selected={i === sel}
                   onMouseDown={(e) => {
                     e.preventDefault();
@@ -310,9 +312,9 @@ export function Terminal() {
                 >
                   <span className="inline-block w-[16ch]">/{c.name}</span>
                   {c.hint}
-                </li>
+                </div>
               ))}
-            </ul>
+            </div>
           )}
           <div className="flex justify-end px-1 pb-1 text-[12px]" style={{ color: C.dim }}>
             <span className="min-w-0 text-right break-words">

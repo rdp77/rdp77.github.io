@@ -6,7 +6,7 @@ import { profile } from "@/lib/profile";
 import { MS_PER_YEAR } from "@/lib/constants";
 import { sample, sampleWeeks } from "./samples/github";
 
-export type GhEvent = { text: string; repo: string; url: string; date: string; state?: string };
+type GhEvent = { text: string; repo: string; url: string; date: string; state?: string };
 
 export type GH = {
   followers: number;

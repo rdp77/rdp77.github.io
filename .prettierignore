@@ -1,9 +1,0 @@
-.next
-node_modules
-pnpm-lock.yaml
-graphify-out
-.codegraph
-.remember
-docs
-public
-*.tsbuildinfo

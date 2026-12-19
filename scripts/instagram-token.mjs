@@ -66,7 +66,7 @@ const url =
     scope: "instagram_business_basic",
     state,
   });
-console.log("1. Open this URL in your browser and approve:\n\n" + url + "\n");
+console.log(`1. Open this URL in your browser and approve:\n\n${url}\n`);
 
 const rl = createInterface({ input: process.stdin, output: process.stdout });
 const back = new URL(

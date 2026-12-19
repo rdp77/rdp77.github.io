@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Heart, Coffee, Wallet } from "lucide-react";
 import { profile } from "@/lib/profile";
-import { Container, TechIcon } from "@/components/ui/primitives";
+import { Container } from "@/components/ui/primitives";
 import { Reveal } from "@/components/ui/motion";
 import { EmailLink } from "@/components/email-link";
 import { SocialIcon } from "@/components/social-icon";

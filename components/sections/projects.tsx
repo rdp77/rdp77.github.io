@@ -14,7 +14,7 @@ export function Projects() {
   const list = active === "All" ? projects : projects.filter((p) => p.category.includes(active));
   return (
     <Section h1 id="projects" title="Things I've built">
-      <div role="group" aria-label="Filter by category" className="mb-8 flex flex-wrap gap-2">
+      <fieldset aria-label="Filter by category" className="mb-8 flex min-w-0 flex-wrap gap-2">
         {categories.map((c) => (
           <button
             key={c}
@@ -26,7 +26,7 @@ export function Projects() {
             {c}
           </button>
         ))}
-      </div>
+      </fieldset>
       <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {list.map((p) => (
           <li key={p.name}>

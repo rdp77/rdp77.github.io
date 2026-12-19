@@ -37,10 +37,12 @@ const url =
     redirect_uri: redirect,
     state,
   });
-console.log("1. Open this URL in your browser and approve:\n\n" + url + "\n");
+console.log(`1. Open this URL in your browser and approve:\n\n${url}\n`);
 
 const rl = createInterface({ input: process.stdin, output: process.stdout });
-const back = new URL((await rl.question("2. Paste the full URL you were redirected to:\n> ")).trim());
+const back = new URL(
+  (await rl.question("2. Paste the full URL you were redirected to:\n> ")).trim(),
+);
 rl.close();
 const code = back.searchParams.get("code");
 if (!code || back.searchParams.get("state") !== state) {

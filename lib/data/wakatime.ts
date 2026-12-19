@@ -53,7 +53,7 @@ const API = "https://wakatime.com/api/v1/users/current";
 function mapDaily(sums: WakaSummary[]): Waka["daily"] {
   if (!sums.length) return sample.daily;
   return sums.map((x) => ({
-    day: new Date(x.range.date + "T00:00:00Z").toLocaleDateString("en-US", {
+    day: new Date(`${x.range.date}T00:00:00Z`).toLocaleDateString("en-US", {
       weekday: "short",
       timeZone: "UTC",
     }),
@@ -76,15 +76,13 @@ function mapAi(w: WakaStats): Waka["ai"] {
 
 function formatLastActivity(modifiedAt: string | undefined): string {
   if (!modifiedAt) return "—";
-  return (
-    new Intl.DateTimeFormat("en-GB", {
-      timeZone: "Asia/Jakarta",
-      day: "numeric",
-      month: "short",
-      hour: "2-digit",
-      minute: "2-digit",
-    }).format(new Date(modifiedAt)) + " WIB"
-  );
+  return `${new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Jakarta",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(modifiedAt))} WIB`;
 }
 
 export async function getWakatime(): Promise<Widget<Waka>> {

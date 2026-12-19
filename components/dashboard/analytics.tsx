@@ -30,7 +30,7 @@ const countryName = (c: string) => {
 function Chart({ daily }: { daily: { date: string; visitors: number; pageviews: number }[] }) {
   const max = Math.max(...daily.map((d) => d.pageviews), 1);
   const fmt = (d: string) =>
-    new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", {
+    new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", {
       day: "numeric",
       month: "short",
       timeZone: "UTC",

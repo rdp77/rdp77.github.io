@@ -72,6 +72,7 @@ export function SpotifyCard() {
   }, [track]);
 
   // Listen-along: autoplay needs a click, so this only runs after the visitor opts in.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: query derives from trackId
   useEffect(() => {
     const a = audio.current;
     if (!a) return;
@@ -93,7 +94,6 @@ export function SpotifyCard() {
     return () => {
       alive = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listen, trackId]);
 
   const dur = track ? track.end - track.start : 0;
@@ -130,7 +130,7 @@ export function SpotifyCard() {
               ))}
             </span>
           </div>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {/* biome-ignore lint/performance/noImgElement: external or OG image */}
           <img
             src={track.art}
             alt={`Album art, ${track.album}`}
@@ -182,6 +182,7 @@ export function SpotifyCard() {
             <p className="mt-2 text-xs text-faint" role="status">
               {noClip ? "No preview clip for this track" : "30s preview clip via Apple Music"}
             </p>
+            {/* biome-ignore lint/a11y/useMediaCaption: music preview, no spoken content */}
             <audio ref={audio} loop preload="none" />
           </div>
         </>

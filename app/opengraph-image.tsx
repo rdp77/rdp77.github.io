@@ -24,7 +24,7 @@ export default async function Image() {
         color: "#f5f5f5",
       }}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {/* biome-ignore lint/performance/noImgElement: external or OG image */}
       <img src={bg} alt="" width={1200} height={630} style={{ position: "absolute", inset: 0 }} />
       <div
         style={{

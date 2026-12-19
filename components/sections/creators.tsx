@@ -20,6 +20,7 @@ const link = (l: string) => profile.socials.find((s) => s.label === l)?.href ?? 
 const loaded = new Map<string, unknown>();
 function useApi<T>(url: string, fallback: T): T | null {
   const [data, setData] = useState<T | null>(() => (loaded.get(url) as T) ?? null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: fallback only used on error; refetch per url
   useEffect(() => {
     if (loaded.has(url)) return;
     fetch(url)
@@ -29,7 +30,6 @@ function useApi<T>(url: string, fallback: T): T | null {
         setData(j);
       })
       .catch(() => setData(fallback));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [url]);
   return data;
 }
@@ -38,7 +38,7 @@ function useApi<T>(url: string, fallback: T): T | null {
 function Avatar({ src }: Readonly<{ src: string }>) {
   const [url, setUrl] = useState(src);
   return (
-    // eslint-disable-next-line @next/next/no-img-element
+    // biome-ignore lint/performance/noImgElement: external or OG image
     <img
       src={url}
       alt=""
@@ -144,7 +144,7 @@ function TikTok() {
                 rel="noopener noreferrer"
                 className="group relative block aspect-[9/16] overflow-hidden bg-line"
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {/* biome-ignore lint/performance/noImgElement: external or OG image */}
                 <img
                   src={v.thumb}
                   alt={v.title}
@@ -187,7 +187,7 @@ function WideGrid({ items }: Readonly<{ items: YtVideo[] }>) {
             className="group block"
           >
             <div className="relative aspect-video overflow-hidden bg-line">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {/* biome-ignore lint/performance/noImgElement: external or OG image */}
               <img
                 src={v.thumb}
                 alt=""
@@ -237,7 +237,7 @@ function ShortGrid({ items }: Readonly<{ items: YtVideo[] }>) {
             rel="noopener noreferrer"
             className="group relative block aspect-9/16 overflow-hidden bg-line"
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {/* biome-ignore lint/performance/noImgElement: external or OG image */}
             <img
               src={v.thumb}
               alt={v.title}
@@ -368,7 +368,7 @@ function Instagram() {
                 rel="noopener noreferrer"
                 className="group relative block aspect-[4/5] overflow-hidden bg-line"
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {/* biome-ignore lint/performance/noImgElement: external or OG image */}
                 <img
                   src={p.thumb}
                   alt={p.caption.slice(0, 100)}
