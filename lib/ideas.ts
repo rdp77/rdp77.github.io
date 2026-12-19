@@ -179,3 +179,7 @@ export async function moderate(
   }
   return { ok: true };
 }
+
+// Hashed client IP for rate limits and vote dedupe; the raw IP never reaches KV.
+export const requestHash = (req: Request) =>
+  ipHash(req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown");
