@@ -92,6 +92,29 @@ const providers = () =>
       params: { tool_choice: "none", thinking: { type: "disabled" } },
     },
   ].filter((p) => p.key);
+// Cooldown: a model that answered 429 is skipped until its limit resets, so requests go straight
+// to the next model (OmniRoute last) instead of re-hitting a known-limited one every time.
+// Memory per instance, mirrored to KV so every instance skips it. Uses Groq's retry-after when sent.
+const COOLDOWN_DEFAULT = 60;
+const cooldown = new Map<string, number>();
+const cooling = (model: string) => (cooldown.get(model) ?? 0) > Date.now();
+const syncCooldowns = (models: string[]) =>
+  Promise.all(
+    models.map(async (m) => {
+      const until = Number(await tokens.get(`chat:cd:${m}`));
+      if (until > Date.now()) cooldown.set(m, until);
+    }),
+  );
+const coolDown = async (model: string, res: Response) => {
+  const after = Number(res.headers.get("retry-after"));
+  const secs = Math.min(
+    Math.max(Number.isFinite(after) && after > 0 ? after : COOLDOWN_DEFAULT, 5),
+    300,
+  );
+  const until = Date.now() + secs * 1000;
+  cooldown.set(model, until);
+  await tokens.set(`chat:cd:${model}`, String(until), Math.ceil(secs));
+};
 // Drop chart-only arrays: they blow the free-tier token limit and add nothing for chat.
 const omit = (v: unknown, key: string) =>
   v && typeof v === "object" ? { ...v, [key]: undefined } : v;
@@ -232,11 +255,14 @@ export async function POST(req: Request) {
       : "none needed for this question";
     const details = pickProjects(q);
     const extraData = `LIVE: ${live}${details.length ? `\nPROJECT DETAILS: ${encode(details)}` : ""}`;
+    await syncCooldowns(chain.map((p) => p.model));
     const ask = async (extra = "") => {
       let status = 0;
       let rateLimited = false;
       let empty = false;
-      for (const { url, key, model, params } of chain) {
+      // Every model cooling down: try them all anyway rather than refuse outright.
+      const ready = chain.filter((p) => !cooling(p.model));
+      for (const { url, key, model, params } of ready.length ? ready : chain) {
         // A timeout or network error on one provider moves on to the next instead of failing the chat.
         const res = await fetch(url, {
           method: "POST",
@@ -267,7 +293,10 @@ export async function POST(req: Request) {
           continue;
         }
         status = res?.status ?? 0;
-        rateLimited ||= status === 429;
+        if (res && status === 429) {
+          rateLimited = true;
+          await coolDown(model, res);
+        }
       }
       if (empty) return "";
       // Any 429 in the chain means the free tier is exhausted: report that, not the last model's error.
