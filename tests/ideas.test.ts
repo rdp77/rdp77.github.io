@@ -52,6 +52,18 @@ describe("ideas", () => {
     expect(await vote(id, "h", 0)).toEqual({ up: 0, down: 0, mine: 0 });
   });
 
+  it("voters behind one IP vote separately, up to 5 per idea", async () => {
+    const id = await approved();
+    for (let i = 0; i < 5; i++)
+      expect(await vote(id, `v${i}`, 1, "ip")).toHaveProperty("up", i + 1);
+    expect(await vote(id, "v5", 1, "ip")).toEqual({ error: "iplimit" });
+    // Switching direction is not a new voter; removing a vote frees the slot.
+    expect(await vote(id, "v0", -1, "ip")).toMatchObject({ up: 4, down: 1 });
+    expect(await vote(id, "v0", 0, "ip")).toMatchObject({ up: 4, down: 0 });
+    expect(await vote(id, "v5", 1, "ip")).toMatchObject({ up: 5, mine: 1 });
+    expect(await vote(id, "other", 1, "ip2")).toMatchObject({ up: 6 });
+  });
+
   it("concurrent same vote counts once", async () => {
     const id = await approved();
     await Promise.all([vote(id, "h", 1), vote(id, "h", 1)]);

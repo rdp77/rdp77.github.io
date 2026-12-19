@@ -47,10 +47,13 @@ export default function Page() {
           Web3Forms, which applies its own privacy policy.
         </p>
         <p>
-          To count one vote per person and to limit spam, votes and short-lived rate-limit counters
-          are stored against a keyed hash of your IP address, never the IP itself. Your own votes
-          are also remembered in your browser&apos;s local storage so the buttons show what you
-          picked; clearing site data removes them there.
+          To count one vote per browser, the vote button sets a cookie (<code>iv</code>) holding a
+          random ID; it is used only for idea votes and expires after a year. Votes are stored
+          against a keyed hash of that ID, and to limit spam each idea accepts at most five voters
+          per network, counted against a keyed hash of your IP address. Rate-limit counters use the
+          same IP hash. Neither the ID nor your IP is stored as is. Your own votes are also
+          remembered in your browser&apos;s local storage so the buttons show what you picked;
+          clearing site data removes both.
         </p>
         <h2>AI chat</h2>
         <p>

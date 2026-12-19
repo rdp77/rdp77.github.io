@@ -21,6 +21,9 @@ const COVERED = "ideas:covered";
 const MAX_PENDING = 100;
 const key = (id: string) => `ideas:${id}`;
 const voters = (id: string) => `ideas:v:${id}`;
+// Per idea: IP hash -> how many distinct voters from that IP currently hold a vote.
+const perIp = (id: string) => `ideas:vi:${id}`;
+const MAX_VOTERS_PER_IP = 5; // households / mobile CGNAT share an IP; deleting cookies tops out here
 
 // biome-ignore lint/suspicious/noControlCharactersInRegex: stripping control chars is the point
 const CTRL = /[\u0000-\u001f\u007f]/g;
@@ -117,11 +120,13 @@ async function counts(id: string, voter: string) {
   return { up: i?.up ?? 0, down: i?.down ?? 0, mine };
 }
 
+// `voter` is one browser (hashed cookie id); `ip` caps how many voters one network can add.
 export async function vote(
   id: string,
   voter: string,
   dir: Dir,
-): Promise<{ up: number; down: number; mine: Dir } | { error: "notfound" | "closed" }> {
+  ip: string = voter,
+): Promise<{ up: number; down: number; mine: Dir } | { error: "notfound" | "closed" | "iplimit" }> {
   const status = await kv("HGET", key(id), "status");
   if (status === "covered") return { error: "closed" };
   if (status !== "approved") return { error: "notfound" };
@@ -130,6 +135,12 @@ export async function vote(
   if ((await kv("SET", lock, "1", "NX", "EX", 5)) !== "OK") return counts(id, voter);
   try {
     const prev = Number((await kv("HGET", voters(id), voter)) ?? 0);
+    if (prev === 0 && dir !== 0) {
+      if (Number(await kv("HINCRBY", perIp(id), ip, 1)) > MAX_VOTERS_PER_IP) {
+        await kv("HINCRBY", perIp(id), ip, -1);
+        return { error: "iplimit" };
+      }
+    } else if (prev !== 0 && dir === 0) await kv("HINCRBY", perIp(id), ip, -1);
     if (prev !== dir) {
       await (dir === 0 ? kv("HDEL", voters(id), voter) : kv("HSET", voters(id), voter, dir));
       const du = (dir === 1 ? 1 : 0) - (prev === 1 ? 1 : 0);
@@ -161,7 +172,7 @@ export async function moderate(
   if (!status) return { error: "notfound" };
   if (action === "delete") {
     await Promise.all([
-      kv("DEL", key(id), voters(id)),
+      kv("DEL", key(id), voters(id), perIp(id)),
       kv("SREM", PENDING, id),
       kv("ZREM", VOTES, id),
       kv("ZREM", COVERED, id),

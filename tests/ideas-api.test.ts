@@ -21,7 +21,7 @@ const post = (body: unknown, headers = ip()) =>
       body: typeof body === "string" ? body : JSON.stringify(body),
     }),
   );
-const vote = (id: string, body: unknown, headers = ip()) =>
+const vote = (id: string, body: unknown, headers: Record<string, string> = ip()) =>
   VOTE(
     new Request(`http://x/api/ideas/${id}/vote`, {
       method: "POST",
@@ -115,13 +115,41 @@ describe("KV failure", () => {
   });
 });
 
-describe("client IP", () => {
-  it("a spoofed x-forwarded-for does not get a fresh vote", async () => {
+describe("voter cookie", () => {
+  const as = (cookie?: string, xff = "1.1.1.1") => ({
+    "x-vercel-forwarded-for": "5.5.5.5",
+    "x-forwarded-for": xff,
+    ...(cookie ? { cookie: `iv=${cookie}` } : {}),
+  });
+
+  it("first vote sets a long-lived httpOnly voter cookie", async () => {
     const id = await approvedId();
-    const as = (xff: string) => ({ "x-vercel-forwarded-for": "5.5.5.5", "x-forwarded-for": xff });
-    await vote(id, { dir: 1 }, as("1.1.1.1"));
-    const res = await vote(id, { dir: 1 }, as("2.2.2.2"));
-    expect(await res.json()).toEqual({ up: 1, down: 0, mine: 1 });
+    const res = await vote(id, { dir: 1 }, as());
+    const set = res.headers.get("set-cookie") ?? "";
+    expect(set).toMatch(/^iv=[\w-]{16};/);
+    expect(set).toMatch(/HttpOnly/i);
+    expect(set).toMatch(/SameSite=Lax/i);
+    expect(set).toMatch(/Max-Age=31536000/);
+  });
+
+  it("same cookie counts once; a new cookie on the same IP is a new voter", async () => {
+    const id = await approvedId();
+    await vote(id, { dir: 1 }, as("aaaaaaaaaaaaaaaa"));
+    expect(await (await vote(id, { dir: 1 }, as("aaaaaaaaaaaaaaaa"))).json()).toMatchObject({
+      up: 1,
+    });
+    const res = await vote(id, { dir: 1 }, as("bbbbbbbbbbbbbbbb"));
+    expect(await res.json()).toEqual({ up: 2, down: 0, mine: 1 });
+    expect(res.headers.get("set-cookie")).toBeNull();
+  });
+
+  it("6th voter from one IP is 429, even with a spoofed x-forwarded-for", async () => {
+    const id = await approvedId();
+    for (let i = 0; i < 5; i++)
+      expect((await vote(id, { dir: 1 }, as(undefined, `9.0.0.${i}`))).status).toBe(200);
+    const res = await vote(id, { dir: 1 }, as(undefined, "9.0.0.99"));
+    expect(res.status).toBe(429);
+    expect(await res.json()).toEqual({ error: "iplimit" });
   });
 });
 
@@ -148,7 +176,10 @@ describe("POST /api/ideas/:id/vote", () => {
 
   it("31st vote in a minute is 429", async () => {
     const id = await approvedId();
-    for (let i = 0; i < 30; i++) await vote(id, { dir: i % 2 ? 1 : -1 });
-    expect((await vote(id, { dir: 1 })).status).toBe(429);
+    const me = { ...ip(), cookie: "iv=cccccccccccccccc" };
+    for (let i = 0; i < 30; i++) await vote(id, { dir: i % 2 ? 1 : -1 }, me);
+    const res = await vote(id, { dir: 1 }, me);
+    expect(res.status).toBe(429);
+    expect(await res.json()).toEqual({ error: "limit" });
   });
 });

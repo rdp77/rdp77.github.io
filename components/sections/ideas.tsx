@@ -239,12 +239,15 @@ export function Ideas() {
     }
     setBoard(before);
     save(prev);
+    const code = (await res?.json().catch(() => null))?.error as string | undefined;
     setVoteError(
-      res?.status === 429
-        ? "Too many votes. Wait a minute and try again."
-        : res?.status === 404 || res?.status === 409
-          ? "That idea is no longer open for votes."
-          : "Could not save your vote. Try again.",
+      code === "iplimit"
+        ? "This idea already has the most votes we accept from your network."
+        : res?.status === 429
+          ? "Too many votes. Wait a minute and try again."
+          : res?.status === 404 || res?.status === 409
+            ? "That idea is no longer open for votes."
+            : "Could not save your vote. Try again.",
     );
   }
 
