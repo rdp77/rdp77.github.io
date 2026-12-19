@@ -21,10 +21,12 @@ const btn =
 function Item({
   idea,
   actions,
+  status,
   onAct,
 }: Readonly<{
   idea: Idea;
   actions: Action[];
+  status?: string;
   onAct: (id: string, a: Action, url?: string) => Promise<string | null>;
 }>) {
   const [covering, setCovering] = useState(false);
@@ -47,6 +49,9 @@ function Item({
     <li className="grid gap-2 border-b border-line py-4 last:border-b-0">
       <p className="break-words">{idea.text}</p>
       <p className="font-mono text-xs text-faint">
+        {status && (
+          <span className="mr-2 rounded-full border border-line px-2 py-0.5 text-fg">{status}</span>
+        )}
         {idea.name || "Anonymous"} · {idea.up} up · {idea.down} down
         {idea.url && (
           <>
@@ -245,22 +250,27 @@ export function Review() {
 
   if (!key || !lists) return <Unlock checking={checking} error={error} onSubmit={load} />;
 
-  const groups: [string, Idea[], Action[]][] = [
+  const byStatus: [string, Idea[], Action[]][] = [
     ["Pending", lists.pending, ["approve", "delete"]],
     ["Open", lists.approved, ["cover", "delete"]],
     ["Covered", lists.covered, ["reopen", "delete"]],
   ];
+  // "All" keeps the same order (pending first) and labels each row with its status.
+  const all = byStatus.flatMap(([status, items, actions]) =>
+    items.map((idea) => ({ idea, actions, status })),
+  );
   const EMPTY: Record<string, string> = {
+    All: "No ideas yet.",
     Pending: "No ideas waiting for review.",
     Open: "No approved ideas yet.",
     Covered: "Nothing marked covered yet.",
   };
   return (
     <Section h1 id="review" title="Review ideas">
-      <Tabs.Root defaultValue="Pending">
+      <Tabs.Root defaultValue={lists.pending.length ? "Pending" : "All"}>
         <div className="flex flex-wrap items-end gap-3 border-b border-line">
           <Tabs.List aria-label="Idea status" className="mr-auto flex overflow-x-auto">
-            {groups.map(([title, items]) => (
+            {[["All", all] as const, ...byStatus].map(([title, items]) => (
               <Tabs.Trigger
                 key={title}
                 value={title}
@@ -284,7 +294,18 @@ export function Review() {
             </button>
           </div>
         </div>
-        {groups.map(([title, items, actions]) => (
+        <Tabs.Content value="All" className="pt-6 outline-none">
+          {all.length ? (
+            <ul className="border-y border-line">
+              {all.map(({ idea, actions, status }) => (
+                <Item key={idea.id} idea={idea} actions={actions} status={status} onAct={act} />
+              ))}
+            </ul>
+          ) : (
+            <EmptyState>{EMPTY.All}</EmptyState>
+          )}
+        </Tabs.Content>
+        {byStatus.map(([title, items, actions]) => (
           <Tabs.Content key={title} value={title} className="pt-6 outline-none">
             {items.length ? (
               <ul className="border-y border-line">
