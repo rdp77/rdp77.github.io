@@ -5,7 +5,7 @@ import { TabList, TabTrigger } from "@/components/ui/tabs";
 import { ArrowDown, ChevronDown, Eye, Lightbulb, Play, ThumbsUp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { m } from "motion/react";
-import { Section } from "@/components/ui/primitives";
+import { btnPrimary, btnSecondary, Section } from "@/components/ui/primitives";
 import { profile } from "@/lib/profile";
 import type { Yt } from "@/lib/data/youtube";
 import type { Tt } from "@/lib/data/tiktok";
@@ -80,7 +80,7 @@ function Clamp({
                 ref.current?.querySelector<HTMLElement>(`ul>li:nth-child(${limit + 1}) a`)?.focus(),
               );
             }}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 border border-line text-sm font-medium hover:bg-tint focus-visible:outline-2 focus-visible:outline-offset-2"
+            className={`${btnSecondary} w-full`}
           >
             Show all {count}
             <ChevronDown className="size-4" aria-hidden />
@@ -121,7 +121,7 @@ function Head({
           href={link(platform)}
           target="_blank"
           rel="noopener noreferrer"
-          className="border border-fg px-3 py-1.5 text-xs font-medium hover:bg-tint"
+          className={`${btnPrimary} min-h-11 text-sm`}
         >
           Follow
         </a>
@@ -451,14 +451,11 @@ export function Creators() {
   ];
   return (
     <Section h1 id="creators" title="Content & community">
-      <div className="-mt-6 mb-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+      <div className="-mt-6 mb-8 flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
         <p className="max-w-xl text-muted">
           YouTube, TikTok and Instagram show my latest content live.
         </p>
-        <a
-          href="#ideas"
-          className="inline-flex min-h-11 items-center gap-2 border border-fg px-4 text-sm font-medium hover:bg-tint focus-visible:outline-2 focus-visible:outline-offset-2"
-        >
+        <a href="#ideas" className={`${btnSecondary} shrink-0 whitespace-nowrap`}>
           <Lightbulb className="size-4" aria-hidden />
           Suggest a topic
           <ArrowDown className="size-4" aria-hidden />

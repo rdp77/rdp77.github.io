@@ -5,7 +5,7 @@ import { ArrowRight, CircleAlert, Eye, EyeOff, Lock } from "lucide-react";
 import { Tabs } from "radix-ui";
 import { TabList, TabTrigger } from "@/components/ui/tabs";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { btnPrimary, EmptyState, field, Section } from "@/components/ui/primitives";
+import { btnPrimary, btnSecondary, EmptyState, field, Section } from "@/components/ui/primitives";
 import { adminKeySchema } from "@/lib/validation";
 
 type Idea = { id: string; text: string; name: string; up: number; down: number; url?: string };
@@ -19,8 +19,6 @@ const ERRORS: Record<string, string> = {
   badstate: "That idea changed state. Refresh the list.",
   notfound: "That idea no longer exists.",
 };
-const btn =
-  "min-h-11 border border-fg px-3 text-sm font-medium hover:bg-tint focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60";
 
 function Item({
   idea,
@@ -72,7 +70,7 @@ function Item({
             key={a}
             type="button"
             disabled={busy}
-            className={btn}
+            className={btnSecondary}
             onClick={() => (a === "cover" ? setCovering((c) => !c) : run(a))}
           >
             {label[a]}
@@ -100,7 +98,7 @@ function Item({
               className={field}
             />
           </div>
-          <button type="submit" disabled={busy} className={btn}>
+          <button type="submit" disabled={busy} className={btnSecondary}>
             Save
           </button>
         </form>
@@ -215,7 +213,7 @@ function Unlock({
         <button
           type="submit"
           disabled={checking}
-          className={`${btnPrimary} mt-6 min-h-11 w-full justify-center disabled:opacity-60`}
+          className={`${btnPrimary} mt-6 w-full justify-center disabled:opacity-60`}
         >
           {checking ? "Checking..." : "Unlock"}
           {!checking && <ArrowRight className="size-4" aria-hidden />}
@@ -305,10 +303,10 @@ export function Review() {
   return (
     <Section h1 id="review" title="Review ideas">
       <div className="-mt-4 mb-6 flex flex-wrap justify-end gap-2">
-        <button type="button" className={btn} disabled={checking} onClick={() => load(key)}>
+        <button type="button" className={btnSecondary} disabled={checking} onClick={() => load(key)}>
           {checking ? "Refreshing..." : "Refresh"}
         </button>
-        <button type="button" className={`${btn} inline-flex items-center gap-2`} onClick={lock}>
+        <button type="button" className={`${btnSecondary} inline-flex items-center gap-2`} onClick={lock}>
           <Lock className="size-4" aria-hidden /> Lock
         </button>
       </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Card } from "@/components/ui/primitives";
+import { btnSecondary, Card } from "@/components/ui/primitives";
 import { cn } from "@/lib/utils";
 
 type Info = {
@@ -15,8 +15,6 @@ type Info = {
   timezone: string | null;
 };
 
-const btn =
-  "min-h-11 border border-line px-3 text-sm transition-colors hover:bg-tint focus-visible:outline-2 focus-visible:outline-offset-2";
 
 // Visitor's own public IP + location, from /api/ip (edge headers). Copy as IP only or full block.
 export function IpCard() {
@@ -91,7 +89,7 @@ export function IpCard() {
                 {v && (
                   <button
                     type="button"
-                    className={cn(btn, "mt-auto self-start")}
+                    className={cn(btnSecondary, "mt-auto self-start")}
                     onClick={() => copy(v, k)}
                   >
                     Copy {k}
@@ -109,7 +107,7 @@ export function IpCard() {
             ))}
           </dl>
           <div className="mt-5 flex flex-wrap items-center gap-3">
-            <button type="button" className={btn} onClick={() => copy(full, "Details")}>
+            <button type="button" className={btnSecondary} onClick={() => copy(full, "Details")}>
               Copy all details
             </button>
             <span role="status" className="text-xs text-faint">

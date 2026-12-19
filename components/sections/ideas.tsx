@@ -3,7 +3,7 @@
 import HCaptcha from "@hcaptcha/react-hcaptcha";
 import { Check, ChevronDown, ChevronUp, ExternalLink } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { btnPrimary, EmptyState, field } from "@/components/ui/primitives";
+import { btnPrimary, btnSecondary, EmptyState, field } from "@/components/ui/primitives";
 import { ideaSchema } from "@/lib/validation";
 
 type Idea = { id: string; text: string; name: string; up: number; down: number; url?: string };
@@ -119,7 +119,7 @@ function IdeaForm() {
         <button
           type="submit"
           disabled={state === "loading"}
-          className={`${btnPrimary} min-h-11 disabled:opacity-60`}
+          className={`${btnPrimary} disabled:opacity-60`}
         >
           {state === "loading" ? "Sending..." : "Send idea"}
         </button>
@@ -284,7 +284,7 @@ export function Ideas() {
             <button
               type="button"
               onClick={load}
-              className="min-h-11 border border-fg px-3 font-medium hover:bg-tint focus-visible:outline-2 focus-visible:outline-offset-2"
+              className={btnSecondary}
             >
               Try again
             </button>
