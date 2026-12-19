@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual } from "node:crypto";
-import { listAdmin, moderate } from "@/lib/ideas";
+import { listAdmin, moderate, unavailable } from "@/lib/ideas";
 
 const ACTIONS = ["approve", "delete", "cover", "reopen"] as const;
 const noStore = { "Cache-Control": "no-store" };
@@ -15,7 +15,7 @@ function guard(req: Request): Response | null {
 }
 
 export async function GET(req: Request) {
-  return guard(req) ?? json(await listAdmin());
+  return guard(req) ?? listAdmin().then(json, unavailable);
 }
 
 export async function POST(req: Request) {
@@ -31,7 +31,10 @@ export async function POST(req: Request) {
     (url !== undefined && typeof url !== "string")
   )
     return json({ error: "invalid" }, 400);
-  const r = await moderate(id, action as (typeof ACTIONS)[number], url as string | undefined);
+  const r = await moderate(id, action as (typeof ACTIONS)[number], url as string | undefined).catch(
+    () => null,
+  );
+  if (!r) return unavailable();
   if ("ok" in r) return json(r);
   return json(r, r.error === "notfound" ? 404 : 400);
 }

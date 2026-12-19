@@ -8,7 +8,8 @@ vi.mock("@/lib/token-store", async () => {
   return fake.current;
 });
 
-import { clean, listAdmin, listPublic, moderate, submit, vote } from "@/lib/ideas";
+import { createHash } from "node:crypto";
+import { clean, ipHash, listAdmin, listPublic, moderate, submit, vote } from "@/lib/ideas";
 
 beforeEach(() => fake.current?.reset());
 
@@ -103,6 +104,16 @@ describe("ideas", () => {
     expect(await listPublic()).toEqual({ open: [], covered: [] });
     expect(await listAdmin()).toEqual({ pending: [], approved: [], covered: [] });
     expect(await vote(id, "h", 1)).toEqual({ error: "notfound" });
+  });
+
+  it("ipHash is keyed, not a plain SHA-256 that can be reversed by enumeration", async () => {
+    process.env.KV_REST_API_TOKEN = "server-secret";
+    const plain = createHash("sha256").update("1.2.3.4").digest("base64url").slice(0, 22);
+    const h = await ipHash("1.2.3.4");
+    expect(h).toHaveLength(22);
+    expect(h).not.toBe(plain);
+    expect(await ipHash("1.2.3.4")).toBe(h);
+    delete process.env.KV_REST_API_TOKEN;
   });
 
   it("clean strips control chars and trims", () => {

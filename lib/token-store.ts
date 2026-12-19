@@ -20,11 +20,20 @@ async function call(path: string, init: RequestInit = {}): Promise<string | null
   }
 }
 
-export const kvOn = on;
-
 // Any Redis command as a JSON array body: values with "/", "?" or "%" survive intact.
-export function kv(...args: (string | number)[]): Promise<unknown> {
-  return call("", { method: "POST", body: JSON.stringify(args.map(String)) });
+// Unlike call(), throws when KV is off or failing, so callers can tell "down" from "empty".
+export async function kv(...args: (string | number)[]): Promise<unknown> {
+  if (!on) throw new Error("KV not configured");
+  const r = await fetch(`${url}`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${auth}` },
+    body: JSON.stringify(args.map(String)),
+    cache: "no-store",
+    signal: AbortSignal.timeout(3000),
+  });
+  const j = (await r.json().catch(() => null)) as { result?: unknown; error?: string } | null;
+  if (!r.ok || !j || j.error) throw new Error(`KV ${args[0]} failed: ${j?.error ?? r.status}`);
+  return j.result ?? null;
 }
 
 // Shared fixed-window counter (rate limiting across instances); null when KV is off or down.

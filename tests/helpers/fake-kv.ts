@@ -24,8 +24,11 @@ export function fakeKv() {
   const zsorted = (k: string) =>
     [...zset(k).entries()].sort((a, b) => Number(b[1]) - Number(a[1])).map(([m]) => m);
 
+  // Set to simulate an Upstash outage: every command throws, like the real kv().
+  const state = { fail: false };
   async function kv(...raw: (string | number)[]): Promise<unknown> {
     await new Promise((r) => setTimeout(r, 0));
+    if (state.fail || !api.kvOn) throw new Error("kv unavailable");
     const [cmd, ...a] = raw.map(String);
     switch (cmd.toUpperCase()) {
       case "SET": {
@@ -87,7 +90,7 @@ export function fakeKv() {
     }
   }
 
-  return {
+  const api = {
     kvOn: true,
     kv,
     bump: async (key: string) => {
@@ -96,10 +99,13 @@ export function fakeKv() {
       return n;
     },
     tokens: { get: async () => null, set: async () => null },
+    state,
     reset: () => {
+      state.fail = false;
       db.clear();
       counters.clear();
     },
     db,
   };
+  return api;
 }

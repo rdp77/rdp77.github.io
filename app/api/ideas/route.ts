@@ -1,18 +1,22 @@
-import { listPublic, requestHash, submit } from "@/lib/ideas";
-import { bump, kvOn } from "@/lib/token-store";
+import { listPublic, requestHash, submit, unavailable } from "@/lib/ideas";
+import { bump } from "@/lib/token-store";
 
 const SUBMIT_MAX = 3; // per IP hash per hour
-const unavailable = () => Response.json({ error: "unavailable" }, { status: 503 });
 
 export async function GET() {
-  if (!kvOn) return unavailable();
-  return Response.json(await listPublic(), {
+  // Only a successful read is cached; an outage must not be served as an empty board.
+  const board = await listPublic().catch(() => null);
+  if (!board) return unavailable();
+  return Response.json(board, {
     headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=60" },
   });
 }
 
-export async function POST(req: Request) {
-  if (!kvOn) return unavailable();
+export function POST(req: Request) {
+  return create(req).catch(unavailable);
+}
+
+async function create(req: Request) {
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   const { text, name = "", website } = body ?? {};
   if (typeof text !== "string" || typeof name !== "string")

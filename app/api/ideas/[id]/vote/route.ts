@@ -1,10 +1,14 @@
-import { requestHash, vote } from "@/lib/ideas";
-import { bump, kvOn } from "@/lib/token-store";
+import { requestHash, unavailable, vote } from "@/lib/ideas";
+import { bump } from "@/lib/token-store";
 
 const VOTE_MAX = 30; // per IP hash per minute
+type Ctx = { params: Promise<{ id: string }> };
 
-export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (!kvOn) return Response.json({ error: "unavailable" }, { status: 503 });
+export function POST(req: Request, ctx: Ctx) {
+  return cast(req, ctx).catch(unavailable);
+}
+
+async function cast(req: Request, { params }: Ctx) {
   const { id } = await params;
   const { dir } = ((await req.json().catch(() => null)) ?? {}) as { dir?: unknown };
   if (dir !== 1 && dir !== -1 && dir !== 0)

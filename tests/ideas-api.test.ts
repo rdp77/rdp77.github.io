@@ -98,6 +98,33 @@ describe("GET /api/ideas", () => {
   });
 });
 
+describe("KV failure", () => {
+  it("GET is 503 no-store, not a cached empty board", async () => {
+    await approvedId();
+    if (fake.current) fake.current.state.fail = true;
+    const res = await GET();
+    expect(res.status).toBe(503);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+  });
+
+  it("submit and vote are 503 during an outage", async () => {
+    const id = await approvedId();
+    if (fake.current) fake.current.state.fail = true;
+    expect((await post({ text: "Explain Next.js caching" })).status).toBe(503);
+    expect((await vote(id, { dir: 1 })).status).toBe(503);
+  });
+});
+
+describe("client IP", () => {
+  it("a spoofed x-forwarded-for does not get a fresh vote", async () => {
+    const id = await approvedId();
+    const as = (xff: string) => ({ "x-vercel-forwarded-for": "5.5.5.5", "x-forwarded-for": xff });
+    await vote(id, { dir: 1 }, as("1.1.1.1"));
+    const res = await vote(id, { dir: 1 }, as("2.2.2.2"));
+    expect(await res.json()).toEqual({ up: 1, down: 0, mine: 1 });
+  });
+});
+
 describe("POST /api/ideas/:id/vote", () => {
   it("votes and returns counts", async () => {
     const id = await approvedId();

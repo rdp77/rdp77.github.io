@@ -41,6 +41,12 @@ describe("admin API", () => {
     );
   });
 
+  it("KV outage is 503, not empty lists", async () => {
+    if (fake.current) fake.current.state.fail = true;
+    expect((await get()).status).toBe(503);
+    expect((await act({ id: "x", action: "approve" })).status).toBe(503);
+  });
+
   it("wrong or missing key is 401", async () => {
     expect((await get(auth("nope"))).status).toBe(401);
     expect((await get({})).status).toBe(401);

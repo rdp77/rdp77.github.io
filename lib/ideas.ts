@@ -1,4 +1,6 @@
 // Content ideas board: viewers submit, Ravi approves, everyone votes. All state lives in KV.
+// Every function here throws when KV is down; routes turn that into a 503 (see unavailable()).
+import { createHmac } from "node:crypto";
 import { kv } from "@/lib/token-store";
 
 export type Status = "pending" | "approved" | "covered";
@@ -25,10 +27,18 @@ const CTRL = /[\u0000-\u001f\u007f]/g;
 export const clean = (s: string, max: number) =>
   s.replace(CTRL, "").replace(/\s+/g, " ").trim().slice(0, max);
 
+// Keyed with the server-only KV token: voter hashes are kept for good, and a plain SHA-256 of
+// an IPv4 address can be reversed by trying all 2^32 of them.
 export async function ipHash(ip: string): Promise<string> {
-  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip));
-  return Buffer.from(hash).toString("base64url").slice(0, 22);
+  const secret = process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN ?? "";
+  return createHmac("sha256", `ideas:${secret}`).update(ip).digest("base64url").slice(0, 22);
 }
+
+export const unavailable = () =>
+  Response.json(
+    { error: "unavailable" },
+    { status: 503, headers: { "Cache-Control": "no-store" } },
+  );
 
 const newId = () =>
   Buffer.from(crypto.getRandomValues(new Uint8Array(8)))
@@ -58,13 +68,13 @@ const many = async (ids: unknown) =>
 export async function submit(
   text: string,
   name: string,
-): Promise<{ id: string } | { error: "invalid" | "full" | "unavailable" }> {
+): Promise<{ id: string } | { error: "invalid" | "full" }> {
   const t = clean(text, 281);
   const n = clean(name, 41);
   if (t.length < 10 || t.length > 280 || n.length > 40) return { error: "invalid" };
   if (Number(await kv("SCARD", PENDING)) >= MAX_PENDING) return { error: "full" };
   const id = newId();
-  const ok = await kv(
+  await kv(
     "HSET",
     key(id),
     "text",
@@ -80,7 +90,6 @@ export async function submit(
     "down",
     0,
   );
-  if (ok === null) return { error: "unavailable" };
   await kv("SADD", PENDING, id);
   return { id };
 }
@@ -180,6 +189,14 @@ export async function moderate(
   return { ok: true };
 }
 
-// Hashed client IP for rate limits and vote dedupe; the raw IP never reaches KV.
-export const requestHash = (req: Request) =>
-  ipHash(req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown");
+// Hashed client IP for rate limits and vote dedupe; the raw IP never reaches KV. Vercel's own
+// header first: the leftmost x-forwarded-for is whatever the client sent.
+export function requestHash(req: Request) {
+  const h = req.headers;
+  const ip =
+    h.get("x-vercel-forwarded-for")?.split(",")[0].trim() ||
+    h.get("x-real-ip") ||
+    h.get("x-forwarded-for")?.split(",")[0].trim() ||
+    "unknown";
+  return ipHash(ip);
+}
