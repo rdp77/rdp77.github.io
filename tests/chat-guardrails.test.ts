@@ -116,6 +116,24 @@ describe("chat guardrails", () => {
     }
   });
 
+  it("falls back to OmniRoute when every Groq model is rate-limited", async () => {
+    process.env.OMNIROUTE_API_KEY = "omni";
+    const f = vi.fn(async (url: string, _init?: RequestInit) =>
+      url.includes("groq.com")
+        ? new Response("{}", { status: 429 })
+        : Response.json({ choices: [{ message: { content: "Ravi builds web apps." } }] }),
+    );
+    vi.stubGlobal("fetch", f);
+    try {
+      expect(await ask("what does Ravi make?")).toBe("Ravi builds web apps.");
+      const last = f.mock.calls.at(-1)!;
+      expect(last[0]).toContain("ai.wreative.id");
+      expect(JSON.parse(last[1]?.body as string).model).toBe("daily");
+    } finally {
+      delete process.env.OMNIROUTE_API_KEY;
+    }
+  });
+
   it("retries off-topic verdicts on live-data questions", async () => {
     const f = groq("OFFTOPIC", "Nothing is playing right now.");
     expect(await ask("lagu apa yang lagi diputar di spotify?")).toBe(

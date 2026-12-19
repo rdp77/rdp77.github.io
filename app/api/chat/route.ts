@@ -65,7 +65,27 @@ const pickProjects = (q: string) => {
 };
 
 // Groq free tier: 8000 TPM per model (all 131k ctx), so any failure (429/413/404/5xx) falls to the next model.
-const MODELS = ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"];
+// Last resort: self-hosted OmniRoute (OpenAI-compatible) when every Groq model is limited or down.
+// Providers without a key are skipped, so either one alone is enough to run the chat.
+const GROQ = "https://api.groq.com/openai/v1/chat/completions";
+const OMNIROUTE = "https://ai.wreative.id/v1/chat/completions";
+const providers = () =>
+  [
+    ...["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"].map((model) => ({
+      url: GROQ,
+      key: process.env.GROQ_API_KEY,
+      model,
+      params: { reasoning_effort: "low" },
+    })),
+    {
+      url: OMNIROUTE,
+      key: process.env.OMNIROUTE_API_KEY,
+      model: "daily",
+      // "daily" routes to an agent-style Claude setup: without these it calls its own tools (empty
+      // content) and spends max_tokens on thinking (cut-off answers). tool_choice alone returns 502.
+      params: { tool_choice: "none", thinking: { type: "disabled" } },
+    },
+  ].filter((p) => p.key);
 // Drop chart-only arrays: they blow the free-tier token limit and add nothing for chat.
 const omit = (v: unknown, key: string) =>
   v && typeof v === "object" ? { ...v, [key]: undefined } : v;
@@ -166,7 +186,7 @@ Missing data: say you don't have that info. Max 4 short sentences, plain text, n
 DATA: ${context}`;
 
 export async function POST(req: Request) {
-  const key = process.env.GROQ_API_KEY;
+  const chain = providers();
   const body = (await req.json().catch(() => null)) as { q?: unknown } | null;
   // Strip control chars (hidden role markers / newline tricks) and collapse whitespace.
   const q =
@@ -178,7 +198,7 @@ export async function POST(req: Request) {
           .slice(0, MAX_INPUT)
       : "";
   if (!q || INJECTION.test(q)) return Response.json({ answer: REFUSAL });
-  if (!key) return Response.json({ answer: "AI is not configured." }, { status: 503 });
+  if (!chain.length) return Response.json({ answer: "AI is not configured." }, { status: 503 });
   const cacheKey = q.toLowerCase();
   const hit = cache.get(cacheKey);
   if (hit && hit.exp > Date.now()) return Response.json({ answer: hit.answer });
@@ -208,14 +228,16 @@ export async function POST(req: Request) {
     const ask = async (extra = "") => {
       let status = 0;
       let rateLimited = false;
-      for (const model of MODELS) {
-        const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      let empty = false;
+      for (const { url, key, model, params } of chain) {
+        // A timeout or network error on one provider moves on to the next instead of failing the chat.
+        const res = await fetch(url, {
           method: "POST",
           headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
           body: JSON.stringify({
             model,
             max_tokens: 450,
-            reasoning_effort: "low",
+            ...params,
             messages: [
               { role: "system", content: SYSTEM },
               { role: "system", content: extraData + extra },
@@ -223,21 +245,26 @@ export async function POST(req: Request) {
             ],
           }),
           signal: AbortSignal.timeout(30_000),
-        });
-        if (res.ok) {
+        }).catch(() => null);
+        if (res?.ok) {
           const json = await res.json();
           // Dev-only check that Groq's prefix cache hits (cached tokens don't count toward TPM).
           if (process.env.NODE_ENV === "development")
             console.info(
               `[chat] ${model} prompt=${json.usage?.prompt_tokens} cached=${json.usage?.prompt_tokens_details?.cached_tokens ?? 0}`,
             );
-          return String(json.choices?.[0]?.message?.content ?? "").trim();
+          const text = String(json.choices?.[0]?.message?.content ?? "").trim();
+          if (text) return text;
+          // 200 with no text (tool call, filtered output): try the next provider.
+          empty = true;
+          continue;
         }
-        status = res.status;
+        status = res?.status ?? 0;
         rateLimited ||= status === 429;
       }
+      if (empty) return "";
       // Any 429 in the chain means the free tier is exhausted: report that, not the last model's error.
-      throw new Error(`groq ${rateLimited ? 429 : status}`);
+      throw new Error(`ai ${rateLimited ? 429 : status}`);
     };
     let answer = await ask();
     if (!answer || (answer.includes(OFFTOPIC) && picked.length > 0))
@@ -250,7 +277,7 @@ export async function POST(req: Request) {
     return Response.json({ answer: final });
   } catch (err) {
     // Rate limits are expected on the free tier: answer politely, don't alert Sentry.
-    if (err instanceof Error && err.message === "groq 429")
+    if (err instanceof Error && err.message === "ai 429")
       return Response.json(
         { answer: "The AI is a bit busy right now (rate limit). Try again in a minute." },
         { status: 429, headers: { "Retry-After": "60" } },
