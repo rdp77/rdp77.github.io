@@ -68,30 +68,27 @@ export async function getInstagram(): Promise<Ig> {
       if (!r.ok) throw new Error(`instagram ${p} ${r.status}: ${j?.error?.message ?? "no body"}`);
       return j;
     });
+  // Views live on the per-media insights edge; field expansion pulls them in the same
+  // call (one request per post was Sentry PERSONAL-WEB-W, N+1). If Graph rejects the
+  // expansion for any post, refetch without it: the tile simply omits views.
+  const fields = "id,media_product_type,permalink,caption";
   const [me, media] = await Promise.all([
     q("me", "profile_picture_url,followers_count,follows_count,media_count"),
-    q("me/media", "id,media_product_type,permalink,caption&limit=12"),
+    q("me/media", `${fields},insights.metric(views)&limit=12`).catch(() =>
+      q("me/media", `${fields}&limit=12`),
+    ),
   ]);
   type RawPost = {
     id: string;
     media_product_type?: string;
     permalink: string;
     caption?: string;
+    insights?: { data?: { values?: { value?: number }[] }[] };
   };
   const raw = (media.data ?? []) as RawPost[];
-  // Views live on the per-media insights edge, not on the media object. Reels only; a
-  // failed call just leaves views undefined (the tile simply omits it).
-  const views = await Promise.all(
-    raw.map(async (p) =>
-      p.media_product_type === "REELS"
-        ? fetch(`${API}/${p.id}/insights?metric=views&access_token=${token}`, {
-            signal: AbortSignal.timeout(8000),
-          })
-            .then((r) => r.json())
-            .then((j) => j?.data?.[0]?.values?.[0]?.value as number | undefined)
-            .catch(() => undefined)
-        : undefined,
-    ),
+  // Reels only, as before.
+  const views = raw.map((p) =>
+    p.media_product_type === "REELS" ? p.insights?.data?.[0]?.values?.[0]?.value : undefined,
   );
   return {
     avatar: me.profile_picture_url ?? null,
