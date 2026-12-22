@@ -1,10 +1,11 @@
 "use client";
 
 import { useRef, useState } from "react";
-import HCaptcha from "@hcaptcha/react-hcaptcha";
+import type HCaptcha from "@hcaptcha/react-hcaptcha";
+import { Captcha } from "@/components/captcha";
 import { Section, btnPrimary, field } from "@/components/ui/primitives";
 import { ContactAside } from "@/components/contact-aside";
-import { validateContact, submitContact, type ContactErrors } from "@/lib/contact";
+import { loadValidation, submitContact, validateContact, type ContactErrors } from "@/lib/contact";
 
 type State = "idle" | "loading" | "success" | "error";
 
@@ -58,16 +59,20 @@ export function Contact() {
     setCaptchaOn(true);
     const form = e.currentTarget;
     const fd = new FormData(form);
-    const next = validateContact((k) => String(fd.get(k) ?? "").trim(), !!siteKey);
-    setErrors(next);
-    if (Object.keys(next).length) return;
-    if (!accessKey) {
-      setState("error");
-      return;
-    }
-
+    setFailMsg("");
+    // Set before the first await, so a second Enter can't send the form twice.
     setState("loading");
     try {
+      const next = await validateContact((k) => String(fd.get(k) ?? "").trim(), !!siteKey);
+      setErrors(next);
+      if (Object.keys(next).length) {
+        setState("idle");
+        return;
+      }
+      if (!accessKey) {
+        setState("error");
+        return;
+      }
       await submitContact(fd, accessKey);
       form.reset();
       captcha.current?.resetCaptcha();
@@ -84,7 +89,10 @@ export function Contact() {
       <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_380px]">
         <form
           onSubmit={onSubmit}
-          onFocus={() => setCaptchaOn(true)}
+          onFocus={() => {
+            setCaptchaOn(true);
+            loadValidation().catch(() => {});
+          }}
           noValidate
           className="grid max-w-2xl min-w-0 content-start gap-5"
           aria-busy={state === "loading"}
@@ -111,7 +119,7 @@ export function Contact() {
             // 78px is the height of the hCaptcha checkbox; reserved so the button doesn't move.
             <div className="min-h-[78px]">
               {captchaOn && (
-                <HCaptcha
+                <Captcha
                   ref={captcha}
                   sitekey={siteKey}
                   theme="dark"

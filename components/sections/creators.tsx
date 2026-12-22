@@ -179,7 +179,7 @@ function TikTok() {
       ) : (
         <Clamp count={videos.length}>
           <ul className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4">
-            {videos.map((v) => (
+            {videos.map((v, i) => (
               <li key={v.id}>
                 <a
                   href={v.url}
@@ -191,7 +191,8 @@ function TikTok() {
                   <img
                     src={v.thumb}
                     alt={v.title}
-                    loading="lazy"
+                    // The first row is on screen right away.
+                    loading={i < 4 ? "eager" : "lazy"}
                     className="size-full object-cover transition-transform group-hover:scale-105"
                   />
                   <Play

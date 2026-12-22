@@ -1,16 +1,18 @@
 "use client";
 
-import HCaptcha from "@hcaptcha/react-hcaptcha";
+import type HCaptcha from "@hcaptcha/react-hcaptcha";
 import { Check, ChevronDown, ChevronUp, ExternalLink } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Captcha } from "@/components/captcha";
 import { btnPrimary, btnSecondary, EmptyState, field } from "@/components/ui/primitives";
-import { ideaSchema } from "@/lib/validation";
 
 type Idea = { id: string; text: string; name: string; up: number; down: number; url?: string };
 type Board = { open: Idea[]; covered: Idea[] };
 type Dir = 1 | -1 | 0;
 const STORE = "ideas:votes";
 const MAX = 280;
+// Zod is loaded on demand so it stays out of the page bundle.
+const loadValidation = () => import("@/lib/validation");
 
 const SUBMIT_ERRORS: Record<string, string> = {
   invalid: "Ideas need 10 to 280 characters.",
@@ -41,11 +43,19 @@ function IdeaForm() {
       website: String(fd.get("website") ?? ""),
       "h-captcha-response": captcha,
     };
-    const check = ideaSchema.safeParse({ text: body.text, name: body.name });
-    if (!check.success) return setError(check.error.issues[0]?.message ?? SUBMIT_ERRORS.invalid);
-    if (SITE_KEY && !captcha) return setError(SUBMIT_ERRORS.captcha);
+    const reject = (message: string) => {
+      setError(message);
+      setState("idle");
+    };
     setError("");
+    // Set before the first await, so a second Enter can't send the form twice.
     setState("loading");
+    const validation = await loadValidation().catch(() => null);
+    if (!validation)
+      return reject("Could not send your idea. Check your connection and try again.");
+    const check = validation.ideaSchema.safeParse({ text: body.text, name: body.name });
+    if (!check.success) return reject(check.error.issues[0]?.message ?? SUBMIT_ERRORS.invalid);
+    if (SITE_KEY && !captcha) return reject(SUBMIT_ERRORS.captcha);
     const res = await fetch("/api/ideas", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -68,7 +78,15 @@ function IdeaForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} onFocus={() => setCaptchaOn(true)} noValidate className="grid gap-4">
+    <form
+      onSubmit={onSubmit}
+      onFocus={() => {
+        setCaptchaOn(true);
+        loadValidation().catch(() => {});
+      }}
+      noValidate
+      className="grid gap-4"
+    >
       <div>
         <label htmlFor="idea-text" className="mb-1.5 block text-sm font-medium">
           Your idea
@@ -111,7 +129,7 @@ function IdeaForm() {
       {SITE_KEY && (
         <div className="min-h-[78px]">
           {captchaOn && (
-            <HCaptcha
+            <Captcha
               ref={captchaRef}
               sitekey={SITE_KEY}
               theme="dark"
