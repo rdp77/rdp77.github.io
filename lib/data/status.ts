@@ -1,7 +1,13 @@
 import { cacheLife } from "next/cache";
 
 export type Health = "healthy" | "degraded" | "offline" | "unmonitored";
-export type Service = { name: string; health: Health; ms: number | null };
+export type Service = {
+  name: string;
+  health: Health;
+  ms: number | null;
+  /** Set when one service has several providers, in the order they are tried. */
+  providers?: (Service & { role: "Primary" | "Fallback" })[];
+};
 
 // Probed live (cached).
 const targets = (): { name: string; url?: string }[] => [
@@ -11,10 +17,33 @@ const targets = (): { name: string; url?: string }[] => [
   { name: "Etherscan", url: "https://api.etherscan.io/v2/chainlist" },
   { name: "Spotify", url: "https://api.spotify.com/v1/" },
   { name: "YouTube", url: "https://www.googleapis.com/youtube/v3/" },
-  { name: "AI Model", url: "https://api.groq.com/openai/v1/models" },
   { name: "Online Status", url: "https://api.lanyard.rest/v1/users/493350564785029142" },
   { name: "Web3Forms", url: "https://api.web3forms.com/" },
 ];
+
+// Same order as the chat's providers in app/api/chat/route.ts.
+// Names are generic on purpose: they show on the site and in chat answers about service status.
+async function probeAi(): Promise<Service> {
+  const [primary, fallback] = await Promise.all([
+    probe({ name: "Provider 1", url: "https://ai.wreative.id/v1/models" }),
+    probe({ name: "Provider 2", url: "https://api.groq.com/openai/v1/models" }),
+  ]);
+  const health =
+    primary.health !== "offline"
+      ? primary.health
+      : fallback.health !== "offline"
+        ? "degraded"
+        : "offline";
+  return {
+    name: "AI Model",
+    health,
+    ms: null,
+    providers: [
+      { ...primary, role: "Primary" },
+      { ...fallback, role: "Fallback" },
+    ],
+  };
+}
 
 async function probe(t: { name: string; url?: string }): Promise<Service> {
   if (!t.url) return { name: t.name, health: "unmonitored", ms: null };
@@ -37,5 +66,5 @@ async function probe(t: { name: string; url?: string }): Promise<Service> {
 export async function getStatus(): Promise<Service[]> {
   "use cache";
   cacheLife("minutes");
-  return Promise.all(targets().map(probe));
+  return Promise.all([probeAi(), ...targets().map(probe)]);
 }

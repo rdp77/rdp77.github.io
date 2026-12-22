@@ -61,7 +61,7 @@ The site runs with an empty `.env`. A widget without its key shows sample data w
 | Spotify now playing | `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `SPOTIFY_REFRESH_TOKEN` |
 | TikTok feed | `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`, `TIKTOK_REFRESH_TOKEN` |
 | Instagram feed | `INSTAGRAM_ACCESS_TOKEN`, `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET` |
-| AI chat (terminal) | `GROQ_API_KEY` and/or `OMNIROUTE_API_KEY` (fallback) |
+| AI chat (terminal) | `OMNIROUTE_API_KEY` (primary) and/or `GROQ_API_KEY` (fallback) |
 | Contact form | `NEXT_PUBLIC_WEB3FORMS_KEY`, `NEXT_PUBLIC_HCAPTCHA_SITE_KEY` |
 | Shared cache + token rotation | `KV_REST_API_URL`, `KV_REST_API_TOKEN` |
 
@@ -80,7 +80,7 @@ Without KV, rotated TikTok and Instagram tokens are lost on redeploy and need a 
 
 `app/api/chat/route.ts` answers from `lib/profile.ts` and `lib/projects/`, plus live data only when the question mentions it.
 
-- Providers: Groq `gpt-oss-120b`, then `gpt-oss-20b`, then `qwen3.8-27b`, then OmniRoute `daily`. A model that returns 429 is skipped until its cooldown ends.
+- Providers: OmniRoute `daily` (10s timeout), then Groq `gpt-oss-120b`, `gpt-oss-20b`, `qwen3.8-27b`. A model that is rate-limited or down is skipped until its cooldown ends.
 - Guardrails: injection pre-filter, input sanitizing, output leak filter, off-topic decline in the visitor's language.
 - Limits: 8 questions per IP per minute; answers cached 10 minutes (1 minute when live data is used).
 

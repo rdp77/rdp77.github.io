@@ -70,31 +70,35 @@ const pickProjects = (q: string) => {
     .map(({ p }) => ({ name: p.name, description: p.description.slice(0, 400) }));
 };
 
-// Groq free tier: 8000 TPM per model (all 131k ctx), so any failure (429/413/404/5xx) falls to the next model.
-// Last resort: self-hosted OmniRoute (OpenAI-compatible) when every Groq model is limited or down.
+// Primary: self-hosted OmniRoute (OpenAI-compatible). Fallback: Groq, one model after another
+// (free tier is 8000 TPM per model, all 131k ctx). Any failure (429/413/404/5xx/timeout) falls to the next.
 // Providers without a key are skipped, so either one alone is enough to run the chat.
+// Keep this order in sync with the "AI Model" providers in lib/data/status.ts.
 const GROQ = "https://api.groq.com/openai/v1/chat/completions";
 const OMNIROUTE = "https://ai.wreative.id/v1/chat/completions";
 const providers = () =>
   [
-    ...["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"].map((model) => ({
-      url: GROQ,
-      key: process.env.GROQ_API_KEY,
-      model,
-      params: { reasoning_effort: "low" },
-    })),
     {
       url: OMNIROUTE,
       key: process.env.OMNIROUTE_API_KEY,
       model: "daily",
+      // Normally answers in ~3s: give up early so a hung server still leaves time for Groq.
+      timeout: 10_000,
       // "daily" routes to an agent-style Claude setup: without these it calls its own tools (empty
       // content) and spends max_tokens on thinking (cut-off answers). tool_choice alone returns 502.
       params: { tool_choice: "none", thinking: { type: "disabled" } },
     },
+    ...["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"].map((model) => ({
+      url: GROQ,
+      key: process.env.GROQ_API_KEY,
+      model,
+      timeout: 30_000,
+      params: { reasoning_effort: "low" },
+    })),
   ].filter((p) => p.key);
-// Cooldown: a model that answered 429 is skipped until its limit resets, so requests go straight
-// to the next model (OmniRoute last) instead of re-hitting a known-limited one every time.
-// Memory per instance, mirrored to KV so every instance skips it. Uses Groq's retry-after when sent.
+// Cooldown: a model that answered 429 is skipped until its limit resets, and one that is down (5xx,
+// timeout) for a minute, so requests go straight to the next model instead of waiting on it every time.
+// Memory per instance, mirrored to KV so every instance skips it. Uses retry-after when sent.
 const COOLDOWN_DEFAULT = 60;
 const cooldown = new Map<string, number>();
 const cooling = (model: string) => (cooldown.get(model) ?? 0) > Date.now();
@@ -105,8 +109,8 @@ const syncCooldowns = (models: string[]) =>
       if (until > Date.now()) cooldown.set(m, until);
     }),
   );
-const coolDown = async (model: string, res: Response) => {
-  const after = Number(res.headers.get("retry-after"));
+const coolDown = async (model: string, res: Response | null) => {
+  const after = Number(res?.headers.get("retry-after"));
   const secs = Math.min(
     Math.max(Number.isFinite(after) && after > 0 ? after : COOLDOWN_DEFAULT, 5),
     300,
@@ -262,7 +266,7 @@ export async function POST(req: Request) {
       let empty = false;
       // Every model cooling down: try them all anyway rather than refuse outright.
       const ready = chain.filter((p) => !cooling(p.model));
-      for (const { url, key, model, params } of ready.length ? ready : chain) {
+      for (const { url, key, model, params, timeout } of ready.length ? ready : chain) {
         // A timeout or network error on one provider moves on to the next instead of failing the chat.
         const res = await fetch(url, {
           method: "POST",
@@ -277,7 +281,7 @@ export async function POST(req: Request) {
               { role: "user", content: q },
             ],
           }),
-          signal: AbortSignal.timeout(30_000),
+          signal: AbortSignal.timeout(timeout),
         }).catch(() => null);
         if (res?.ok) {
           const json = await res.json();
@@ -293,10 +297,8 @@ export async function POST(req: Request) {
           continue;
         }
         status = res?.status ?? 0;
-        if (res && status === 429) {
-          rateLimited = true;
-          await coolDown(model, res);
-        }
+        if (status === 429) rateLimited = true;
+        if (!res || status === 429 || status >= 500) await coolDown(model, res);
       }
       if (empty) return "";
       // Any 429 in the chain means the free tier is exhausted: report that, not the last model's error.
