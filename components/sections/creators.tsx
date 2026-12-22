@@ -46,7 +46,7 @@ function Avatar({ src }: Readonly<{ src: string }>) {
       alt=""
       width={40}
       height={40}
-      onError={() => setUrl("/avatar.webp")}
+      onError={() => setUrl("/avatar-400.webp")}
       className="size-10 rounded-full object-cover"
     />
   );
@@ -172,7 +172,8 @@ function TikTok() {
           ))}
         </ul>
       ) : videos.length === 0 ? (
-        <p className="p-4 text-sm text-muted">
+        // Tall enough that the ideas section below doesn't jump into view when the skeleton goes.
+        <p className="flex min-h-96 items-center justify-center p-4 text-sm text-muted">
           {live ? "No public videos yet." : "Videos unavailable right now."}
         </p>
       ) : (

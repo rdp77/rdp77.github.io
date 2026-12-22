@@ -252,7 +252,7 @@ export function AsciiAvatar({ alt, className = "" }: { alt: string; className?: 
     >
       {/* Hidden until the canvas has painted, so the photo never flashes first. */}
       <Image
-        src="/avatar.webp"
+        src="/avatar-400.webp"
         alt={alt}
         width={200}
         height={200}

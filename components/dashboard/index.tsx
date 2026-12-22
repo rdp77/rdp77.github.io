@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import { WakatimeCard } from "./wakatime";
 import { EthereumCard } from "./ethereum";
 import { AnalyticsCard } from "./analytics";
@@ -20,23 +19,13 @@ const widgets = [
   EthereumCard,
 ];
 
-function Skeleton() {
-  return (
-    <div
-      role="status"
-      aria-label="Loading widget"
-      className="h-64 animate-pulse border border-line bg-tint md:col-span-2"
-    />
-  );
-}
-
+// No Suspense here: every widget is cached and prerendered, and a boundary would make React stream
+// the large cards in after a short skeleton, which shifts the page.
 export function Dashboard() {
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-5">
       {widgets.map((W, i) => (
-        <Suspense key={i} fallback={<Skeleton />}>
-          <W />
-        </Suspense>
+        <W key={i} />
       ))}
     </div>
   );

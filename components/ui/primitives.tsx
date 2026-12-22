@@ -61,7 +61,7 @@ export function Card({
       className={cn("min-w-0 border border-line bg-bg p-4 sm:p-6", className)}
     >
       <header className="mb-5 flex items-center justify-between gap-2">
-        <h3 className="text-sm font-medium">{title}</h3>
+        <h2 className="text-sm font-medium">{title}</h2>
         {action}
         {sample && (
           <span
@@ -123,16 +123,19 @@ export function TechIcon({
 }) {
   const i = getIcon(icon);
   if (!i) return null;
+  // label="" means the name is already next to the icon, so hide it from assistive tech.
+  const decorative = label === "";
   return (
     <svg
-      role="img"
-      aria-label={label ?? i.title}
+      role={decorative ? undefined : "img"}
+      aria-label={decorative ? undefined : (label ?? i.title)}
+      aria-hidden={decorative || undefined}
       viewBox="0 0 24 24"
       width={size}
       height={size}
       fill="currentColor"
     >
-      <title>{label ?? i.title}</title>
+      {!decorative && <title>{label ?? i.title}</title>}
       <path d={i.path} />
     </svg>
   );

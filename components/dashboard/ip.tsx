@@ -71,7 +71,12 @@ export function IpCard() {
           {failed ? "Could not read your IP right now." : "No IP in this environment (local dev)."}
         </p>
       ) : !info ? (
-        <div className="h-40 animate-pulse bg-tint" role="status" aria-label="Loading your IP" />
+        // Heights match the loaded card, so the widgets below don't jump.
+        <div
+          className="h-[539px] animate-pulse bg-tint sm:h-[390px] lg:h-[278px]"
+          role="status"
+          aria-label="Loading your IP"
+        />
       ) : (
         <>
           <div className="grid gap-px border border-line bg-line sm:grid-cols-2">
@@ -86,15 +91,14 @@ export function IpCard() {
                 >
                   {v ?? "Not detected"}
                 </p>
-                {v && (
-                  <button
-                    type="button"
-                    className={cn(btnSecondary, "mt-auto self-start")}
-                    onClick={() => copy(v, k)}
-                  >
-                    Copy {k}
-                  </button>
-                )}
+                {/* Always takes up space: the address can arrive later and must not push the page. */}
+                <button
+                  type="button"
+                  className={cn(btnSecondary, "mt-auto self-start", !v && "invisible")}
+                  onClick={() => v && copy(v, k)}
+                >
+                  Copy {k}
+                </button>
               </div>
             ))}
           </div>

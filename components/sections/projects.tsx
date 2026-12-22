@@ -28,7 +28,7 @@ export function Projects() {
         ))}
       </fieldset>
       <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {list.map((p) => (
+        {list.map((p, i) => (
           <li key={p.name}>
             <HoverLift className="h-full">
               <article className="flex h-full flex-col border border-line bg-bg">
@@ -37,13 +37,15 @@ export function Projects() {
                     src={p.image}
                     alt={`${p.name} thumbnail`}
                     fill
+                    loading={i === 0 ? "eager" : "lazy"}
+                    fetchPriority={i === 0 ? "high" : "auto"}
                     sizes="(min-width:1024px) 380px, (min-width:640px) 50vw, 100vw"
                     className="object-cover"
                   />
                 </div>
                 <div className="flex flex-1 flex-col p-5">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-lg font-medium">{p.name}</h3>
+                    <h2 className="text-lg font-medium">{p.name}</h2>
                     <span className="flex flex-wrap justify-end gap-1">
                       {p.category.map((c) => (
                         <Badge key={c}>{c}</Badge>

@@ -22,7 +22,7 @@ const mmss = (ms: number) => {
 export function SpotifyCard() {
   const [track, setTrack] = useState<Track | null>(null);
   const [ready, setReady] = useState(false);
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(0);
   const [listen, setListen] = useState(false);
   const [noClip, setNoClip] = useState(false);
   const audio = useRef<HTMLAudioElement>(null);
@@ -35,7 +35,8 @@ export function SpotifyCard() {
       try {
         const sp = await (await fetch("/api/spotify")).json();
         const start = sp.at - sp.progress;
-        if (alive)
+        if (alive) {
+          setNow(Date.now());
           setTrack(
             sp.playing
               ? {
@@ -49,6 +50,7 @@ export function SpotifyCard() {
                 }
               : null,
           );
+        }
       } catch {
         if (alive) setTrack(null);
       } finally {
@@ -102,13 +104,18 @@ export function SpotifyCard() {
   return (
     <Card title="Spotify" className="flex flex-col md:col-span-1">
       {!ready ? (
+        // Keys stop React reusing this node for the empty state, which Chrome reports as a layout shift.
         <div
+          key="loading"
           className="min-h-64 flex-1 animate-pulse bg-tint"
           role="status"
           aria-label="Loading Spotify"
         />
       ) : !track ? (
-        <div className="flex min-h-64 flex-1 flex-col items-center justify-center gap-2 border border-dashed border-line p-6 text-center">
+        <div
+          key="empty"
+          className="flex min-h-64 flex-1 flex-col items-center justify-center gap-2 border border-dashed border-line p-6 text-center"
+        >
           <span className="size-2 rounded-full bg-faint" aria-hidden />
           <p className="text-sm">Not listening right now</p>
           <p className="text-xs text-faint">Live from Spotify, updates every 15s</p>

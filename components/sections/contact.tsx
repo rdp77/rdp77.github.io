@@ -43,6 +43,8 @@ function TextField({ name, error }: { name: keyof typeof AUTOCOMPLETE; error?: s
 }
 
 export function Contact() {
+  // hCaptcha is about 1.6 MB: load it when the visitor starts on the form, not on page load.
+  const [captchaOn, setCaptchaOn] = useState(false);
   const [captchaFailed, setCaptchaFailed] = useState(false);
   const [state, setState] = useState<State>("idle");
   const [errors, setErrors] = useState<ContactErrors>({});
@@ -53,6 +55,7 @@ export function Contact() {
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    setCaptchaOn(true);
     const form = e.currentTarget;
     const fd = new FormData(form);
     const next = validateContact((k) => String(fd.get(k) ?? "").trim(), !!siteKey);
@@ -81,6 +84,7 @@ export function Contact() {
       <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_380px]">
         <form
           onSubmit={onSubmit}
+          onFocus={() => setCaptchaOn(true)}
           noValidate
           className="grid max-w-2xl min-w-0 content-start gap-5"
           aria-busy={state === "loading"}
@@ -104,14 +108,17 @@ export function Contact() {
             <FieldError id="message-err" message={errors.message} />
           </div>
           {siteKey && (
-            <div>
-              <HCaptcha
-                ref={captcha}
-                sitekey={siteKey}
-                theme="dark"
-                onLoad={() => setCaptchaFailed(false)}
-                onError={() => setCaptchaFailed(true)}
-              />
+            // 78px is the height of the hCaptcha checkbox; reserved so the button doesn't move.
+            <div className="min-h-[78px]">
+              {captchaOn && (
+                <HCaptcha
+                  ref={captcha}
+                  sitekey={siteKey}
+                  theme="dark"
+                  onLoad={() => setCaptchaFailed(false)}
+                  onError={() => setCaptchaFailed(true)}
+                />
+              )}
               {captchaFailed && (
                 <FieldError message="Verification failed to load. Disable your ad blocker or open in another browser." />
               )}

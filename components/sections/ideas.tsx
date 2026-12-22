@@ -26,10 +26,13 @@ function IdeaForm() {
   const [state, setState] = useState<"idle" | "loading" | "done">("idle");
   const [error, setError] = useState("");
   const [captcha, setCaptcha] = useState("");
+  // hCaptcha is heavy: load it when the visitor starts on the form, not on page load.
+  const [captchaOn, setCaptchaOn] = useState(false);
   const captchaRef = useRef<HCaptcha>(null);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    setCaptchaOn(true);
     const form = e.currentTarget;
     const fd = new FormData(form);
     const body = {
@@ -65,7 +68,7 @@ function IdeaForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="grid gap-4">
+    <form onSubmit={onSubmit} onFocus={() => setCaptchaOn(true)} noValidate className="grid gap-4">
       <div>
         <label htmlFor="idea-text" className="mb-1.5 block text-sm font-medium">
           Your idea
@@ -106,14 +109,18 @@ function IdeaForm() {
         <input id="idea-website" name="website" tabIndex={-1} autoComplete="off" />
       </div>
       {SITE_KEY && (
-        <HCaptcha
-          ref={captchaRef}
-          sitekey={SITE_KEY}
-          theme="dark"
-          onVerify={setCaptcha}
-          onExpire={() => setCaptcha("")}
-          onError={() => setCaptcha("")}
-        />
+        <div className="min-h-[78px]">
+          {captchaOn && (
+            <HCaptcha
+              ref={captchaRef}
+              sitekey={SITE_KEY}
+              theme="dark"
+              onVerify={setCaptcha}
+              onExpire={() => setCaptcha("")}
+              onError={() => setCaptcha("")}
+            />
+          )}
+        </div>
       )}
       <div className="flex flex-wrap items-center gap-4">
         <button

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { btnSecondary } from "@/components/ui/primitives";
+import { ResumePreview } from "@/components/resume-preview";
 import { getResumeEmbed } from "@/lib/data/resume";
 import { profile, resumes, type ResumeVersion } from "@/lib/profile";
 
@@ -40,18 +41,7 @@ export async function Resume({ version }: Readonly<{ version: ResumeVersion }>) 
         </a>
       </div>
       {embed ? (
-        <div className="relative min-h-0 flex-1 border-t border-line">
-          <p className="absolute inset-x-0 top-1/2 px-6 text-center text-sm text-muted">
-            Loading resume. If it stays blank, open it in a new tab.
-          </p>
-          <iframe
-            key={embed}
-            src={embed}
-            title={`Resume of ${profile.name}, ${label}`}
-            className="relative size-full"
-            allowFullScreen
-          />
-        </div>
+        <ResumePreview key={embed} src={embed} title={`Resume of ${profile.name}, ${label}`} />
       ) : (
         <p role="status" className="mx-6 border border-dashed border-line p-6 text-sm text-muted">
           The preview could not load. Use the “Open in new tab” button above to read the resume.

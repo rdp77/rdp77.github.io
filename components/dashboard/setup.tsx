@@ -42,7 +42,7 @@ export function SetupCard() {
       <div className="grid gap-8 md:grid-cols-2">
         {groups.map(([name, rows]) => (
           <div key={name} className="min-w-0">
-            <h4 className="mb-3 text-xs text-faint">{name}</h4>
+            <h3 className="mb-3 text-xs text-faint">{name}</h3>
             <dl className="divide-y divide-line text-sm">
               {rows.map(([k, parts]) => (
                 <div key={k} className="grid grid-cols-[6rem_minmax(0,1fr)] gap-4 py-2.5">

@@ -24,7 +24,7 @@ function Timeline({
         <li key={it.title + it.when} className="relative pb-8 pl-6 last:pb-0">
           <span className="absolute top-1.5 -left-[5px] size-2.5 bg-violet" aria-hidden />
           <p className="font-mono text-xs text-faint">{it.when}</p>
-          <h4 className="mt-1 font-medium">{it.title}</h4>
+          <h3 className="mt-1 font-medium">{it.title}</h3>
           <p className="text-sm text-muted">{it.sub}</p>
           {it.body && <p className="mt-2 text-sm text-muted">{it.body}</p>}
         </li>
@@ -60,9 +60,9 @@ export function About() {
         <div className="min-w-0 space-y-16">
           <Reveal>
             <section id="story" aria-labelledby="story-h">
-              <h3 id="story-h" className="h2 text-2xl">
+              <h2 id="story-h" className="h2 text-2xl">
                 Story
-              </h3>
+              </h2>
               <div className="mt-4 flex flex-col gap-6 sm:flex-row sm:items-start">
                 <AsciiAvatar alt={`Foto ${profile.name}`} className="size-40 sm:size-48" />
                 <div className="max-w-2xl space-y-4 text-muted">
@@ -75,9 +75,9 @@ export function About() {
           </Reveal>
 
           <section id="skills" aria-labelledby="skills-h">
-            <h3 id="skills-h" className="h2 text-2xl">
+            <h2 id="skills-h" className="h2 text-2xl">
               Skills
-            </h3>
+            </h2>
             <Stagger className="mt-6 grid gap-5 sm:grid-cols-2">
               {Object.entries(skills).map(([cat, list]) => (
                 <StaggerItem key={cat}>
@@ -99,9 +99,9 @@ export function About() {
 
           <Reveal>
             <section id="experience" aria-labelledby="exp-h">
-              <h3 id="exp-h" className="h2 mb-6 text-2xl">
+              <h2 id="exp-h" className="h2 mb-6 text-2xl">
                 Experience
-              </h3>
+              </h2>
               <Timeline
                 items={experience.map((e) => ({
                   title: e.position,
@@ -115,9 +115,9 @@ export function About() {
 
           <Reveal>
             <section id="education" aria-labelledby="edu-h">
-              <h3 id="edu-h" className="h2 mb-6 text-2xl">
+              <h2 id="edu-h" className="h2 mb-6 text-2xl">
                 Education
-              </h3>
+              </h2>
               <Timeline
                 items={education.map((e) => ({
                   title: e.degree,
@@ -131,14 +131,14 @@ export function About() {
 
           <Reveal>
             <section id="achievements" aria-labelledby="ach-h">
-              <h3 id="ach-h" className="h2 mb-6 text-2xl">
+              <h2 id="ach-h" className="h2 mb-6 text-2xl">
                 Achievements
-              </h3>
+              </h2>
               {groups.map((g) => (
                 <div key={g} className="mb-6">
-                  <h4 className="font-mono text-sm text-violet">
+                  <h3 className="font-mono text-sm text-violet">
                     {g === "Award" ? "Awards" : "Certifications"}
-                  </h4>
+                  </h3>
                   <ul className="mt-2 divide-y divide-line border-y border-line">
                     {achievements
                       .filter((a) => a.type === g)
