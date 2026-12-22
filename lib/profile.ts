@@ -49,9 +49,10 @@ export const profile = {
 };
 
 export const story = [
-  "I'm Ravi, a full-stack developer with 7+ years of experience building e-commerce solutions, maintaining APIs and integrating systems. I started with networks and Mikrotik in vocational school, then moved into PHP and Laravel, through React and Next.js, and now build across web, mobile and cloud. Today I build back-end APIs at AsiaCommerce Network with Node.js, Docker, GraphQL and REST.",
+  "I'm Ravi, a software engineer with 7+ years of experience building e-commerce solutions, maintaining APIs and integrating systems. I started with networks and Mikrotik in vocational school, then moved into PHP and Laravel, through React and Next.js, and now build across web, mobile and cloud. Today I build back-end APIs at AsiaCommerce Network with Node.js, Docker, GraphQL and REST.",
+  "Working close to the people who use the system is where I started. I installed internet connections in customers' homes and configured their networks, then built custom applications and internal systems while providing IT support. As AI changes how software gets built and adopted, that path is leading me into forward deployed engineering, a role that has grown quickly with AI. The approach is the same: understand the problem where it happens, build and integrate the solution, then stay to support it.",
   "Outside of client work I make open-source tools, tinker with Web3, and share what I learn as a creator and in my local community. I like products that feel quick, quiet and dependable, and I enjoy finding defects in free apps and fixing them.",
-  "I'm also a dedicated IT support professional who can optimize your systems while teaching your team best practices, so let's talk. This site is my personal operating system. The live numbers on the dashboard are real.",
+  "If you need an engineer who can work directly with your team, improve your systems and share best practices along the way, let's talk. This site is my personal operating system. The live numbers on the dashboard are real.",
 ];
 
 export const skills: Record<string, { name: string; icon: string }[]> = {
