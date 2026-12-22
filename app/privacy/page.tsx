@@ -13,7 +13,7 @@ export default function Page() {
   return (
     <Section id="privacy" title="Privacy Policy" h1>
       <div className="space-y-4 text-muted [&_h2]:mt-8 [&_h2]:text-lg [&_h2]:font-medium [&_h2]:text-fg">
-        <p>Last updated: 19 December 2026.</p>
+        <p>Last updated: 22 December 2026.</p>
         <p>
           This policy covers {siteUrl}, a personal portfolio run by Moh Ravi Dwi Putra (the
           &quot;site&quot;).
@@ -70,11 +70,17 @@ export default function Page() {
           other users of these platforms is collected. The data is cached temporarily on the server
           for display only and is not sold, shared or used for advertising.
         </p>
+        <h2>Resume</h2>
+        <p>
+          The Resume pages embed a PDF from Google Drive. When you open one, your browser connects
+          to Google, which may receive your IP address and browser data and set cookies under its
+          own policy.
+        </p>
         <h2>Third parties</h2>
         <p>
-          The site may load content or data from YouTube, GitHub, Spotify, WakaTime, Etherscan,
-          ipify, ipwho.is, Discord (Lanyard), Groq, OpenRouter, TikTok, Instagram (Meta), hCaptcha
-          and similar services. Their own privacy policies apply to that content.
+          The site may load content or data from Google Drive, YouTube, GitHub, Spotify, WakaTime,
+          Etherscan, ipify, ipwho.is, Discord (Lanyard), Groq, OpenRouter, TikTok, Instagram (Meta),
+          hCaptcha and similar services. Their own privacy policies apply to that content.
         </p>
         <h2>Your rights</h2>
         <p>

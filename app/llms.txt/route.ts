@@ -11,6 +11,7 @@ export function GET() {
 - [Projects](${siteUrl}/projects): ${projects.length} projects across web, mobile and networking
 - [Creators](${siteUrl}/creators): content on YouTube, TikTok and Instagram
 - [About](${siteUrl}/about): story, skills, experience, education, certifications
+- [Resume](${siteUrl}/resume): resume, also available as an [ATS version](${siteUrl}/resume/ats)
 - [Contact](${siteUrl}/contact): get in touch
 
 ## Profiles

@@ -2,6 +2,23 @@
 export const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://rdp77.github.io";
 export const siteHost = new URL(siteUrl).host;
 
+// `source` shortlinks never change; repoint them at a new Drive file to update the resume.
+export const resumes = {
+  designed: {
+    label: "Designed version",
+    note: "Visual layout",
+    href: "/resume",
+    source: "https://link.wreative.com/ravi",
+  },
+  ats: {
+    label: "ATS version",
+    note: "Plain text, job portals",
+    href: "/resume/ats",
+    source: "https://link.wreative.com/ravi-ats",
+  },
+};
+export type ResumeVersion = keyof typeof resumes;
+
 export const profile = {
   name: "Moh Ravi Dwi Putra",
   handle: "rdp77",
@@ -13,8 +30,6 @@ export const profile = {
   wallet: process.env.NEXT_PUBLIC_ETH_ADDRESS ?? "0x0000000000000000000000000000000000000000",
   location: "Indonesia", // placeholder
   timezone: "Asia/Jakarta",
-  resumeUrl: "https://link.wreative.com/ravi",
-  resumeAtsUrl: "https://link.wreative.com/ravi-ats",
   socials: [
     { label: "GitHub", href: "https://github.com/rdp77" },
     { label: "LinkedIn", href: "https://linkedin.com/in/ravidwiputra" },

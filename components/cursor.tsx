@@ -34,12 +34,22 @@ export function Cursor() {
       d.style.transform = `translate3d(${x}px,${y}px,0)`;
       raf = settled ? 0 : requestAnimationFrame(loop);
     };
+    const show = (on: boolean) => {
+      r.dataset.on = d.dataset.on = on ? "1" : "0";
+      // A release inside an iframe or outside the window never reaches this page.
+      if (!on) r.dataset.down = "0";
+    };
+    // Iframes (Drive, hCaptcha) keep their own pointer events and draw the native cursor.
+    const inFrame = (e: PointerEvent) => e.target instanceof HTMLIFrameElement;
+    const over = (e: PointerEvent) => {
+      if (inFrame(e)) show(false);
+    };
     const move = (e: PointerEvent) => {
+      if (inFrame(e)) return show(false);
       x = e.clientX;
       y = e.clientY;
       if (!raf) raf = requestAnimationFrame(loop);
-      r.dataset.on = "1";
-      d.dataset.on = "1";
+      show(true);
       r.dataset.hover = (e.target as Element | null)?.closest?.(INTERACTIVE) ? "1" : "0";
     };
     const down = () => {
@@ -48,12 +58,10 @@ export function Cursor() {
     const up = () => {
       r.dataset.down = "0";
     };
-    const leave = () => {
-      r.dataset.on = "0";
-      d.dataset.on = "0";
-    };
+    const leave = () => show(false);
 
     window.addEventListener("pointermove", move, { passive: true });
+    window.addEventListener("pointerover", over, { passive: true });
     window.addEventListener("pointerdown", down);
     window.addEventListener("pointerup", up);
     document.addEventListener("pointerleave", leave);
@@ -62,6 +70,7 @@ export function Cursor() {
       cancelAnimationFrame(raf);
       root.classList.remove("has-cursor");
       window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerover", over);
       window.removeEventListener("pointerdown", down);
       window.removeEventListener("pointerup", up);
       document.removeEventListener("pointerleave", leave);
