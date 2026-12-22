@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { profile } from "@/lib/profile";
 import { Container, btnPrimary } from "@/components/ui/primitives";
 import { Reveal } from "@/components/ui/motion";
+import { RoleSwap } from "@/components/ui/role-swap";
 import { ResumeMenu } from "@/components/resume-menu";
 import { getStatus } from "@/lib/data/status";
 import { Presence } from "@/components/dashboard/presence";
@@ -82,7 +83,7 @@ export function DashboardHero() {
                 className="min-w-0 border-line p-4 max-md:border-b max-md:odd:border-r max-md:nth-[n+3]:border-b-0 md:border-r md:last:border-r-0"
               >
                 <dt className="font-mono text-xs text-faint">{k}</dt>
-                <dd className="mt-1 truncate text-sm">{v}</dd>
+                <dd className="mt-1 break-words text-sm">{k === "role" ? <RoleSwap /> : v}</dd>
               </div>
             ))}
           </dl>

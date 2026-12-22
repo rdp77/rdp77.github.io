@@ -5,6 +5,7 @@ import { ArrowUpRight, MapPin, Clock, Mail } from "lucide-react";
 import { profile } from "@/lib/profile";
 import { EmailLink } from "@/components/email-link";
 import { SocialIcon } from "@/components/social-icon";
+import { RoleSwap } from "@/components/ui/role-swap";
 
 function LocalTime() {
   const [t, setT] = useState("");
@@ -31,7 +32,9 @@ export function ContactAside() {
     <aside aria-label="Profile and links" className="min-w-0 space-y-8">
       <div className="border border-line p-5">
         <p className="text-lg font-medium">{profile.name}</p>
-        <p className="text-sm text-muted">{profile.role}</p>
+        <p className="text-sm text-muted">
+          <RoleSwap />
+        </p>
         <ul className="mt-4">
           <li className={row}>
             <MapPin size={16} className="text-faint" aria-hidden />

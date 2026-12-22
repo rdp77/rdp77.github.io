@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import { profile } from "@/lib/profile";
+import { RoleSwap } from "@/components/ui/role-swap";
 import { commands, findCommand } from "./commands";
 import { C, Tool } from "./blocks";
 
@@ -54,7 +55,9 @@ const Header = () => (
         <Mascot />
         <div className="min-w-0 space-y-0.5 break-words" style={{ color: C.dim }}>
           <div>{profile.name}</div>
-          <div>{profile.role}</div>
+          <div>
+            <RoleSwap />
+          </div>
           <div>~/{profile.handle}.github.io</div>
         </div>
       </div>

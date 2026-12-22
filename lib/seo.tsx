@@ -10,6 +10,8 @@ const keywords = [
   "Ravi Dwi Putra",
   "rdp77",
   "Software Engineer",
+  "Forward Deployed Engineer",
+  "FDE",
   "Back End Developer",
   "Full Stack Developer",
   "Laravel",

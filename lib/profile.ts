@@ -19,10 +19,13 @@ export const resumes = {
 };
 export type ResumeVersion = keyof typeof resumes;
 
+const roles = ["Software Engineer", "Forward Deployed Engineer"];
+
 export const profile = {
   name: "Moh Ravi Dwi Putra",
   handle: "rdp77",
-  role: "Software Engineer",
+  roles, // shown one at a time by RoleSwap; its CSS timing assumes two
+  role: roles.join(" & "),
   tagline:
     "I build fast, reliable web and mobile products, and keep an eye on them like a production service.",
   email: process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "", // set NEXT_PUBLIC_CONTACT_EMAIL; empty hides email

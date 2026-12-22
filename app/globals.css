@@ -139,6 +139,34 @@ body {
   }
 }
 
+/* Two stacked labels, half a cycle apart; hover pauses. */
+@keyframes role-swap {
+  0% {
+    opacity: 0;
+    transform: translateY(60%);
+  }
+  6%,
+  44% {
+    opacity: 1;
+    transform: none;
+  }
+  50%,
+  100% {
+    opacity: 0;
+    transform: translateY(-60%);
+  }
+}
+.role-swap > * {
+  grid-area: 1 / 1;
+  animation: role-swap 6s cubic-bezier(0.22, 1, 0.36, 1) -0.36s infinite;
+}
+.role-swap > :nth-child(2) {
+  animation-delay: -3.36s;
+}
+.role-swap:hover > * {
+  animation-play-state: paused;
+}
+
 @keyframes eq {
   0%,
   100% {

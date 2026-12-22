@@ -4,7 +4,7 @@ import { About } from "@/components/sections/about";
 
 export const metadata: Metadata = pageMeta(
   "About",
-  "Story, skills, experience, education and certifications of Moh Ravi Dwi Putra, a software engineer from Surabaya, Indonesia.",
+  "Story, skills, experience, education and certifications of Moh Ravi Dwi Putra, a software and forward deployed engineer from Surabaya, Indonesia.",
   "/about",
 );
 
