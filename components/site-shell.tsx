@@ -1,4 +1,3 @@
-import type { Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { Nav } from "@/components/nav";
@@ -8,7 +7,8 @@ import { Cursor } from "@/components/cursor";
 import { TerminalProvider, TerminalFab, Terminal } from "@/components/terminal/terminal";
 import { Motion } from "@/components/ui/motion";
 import { JsonLd, siteGraph } from "@/lib/seo";
-import "./globals.css";
+import type { Lang } from "@/lib/i18n/config";
+import "@/app/globals.css";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -21,16 +21,11 @@ const mono = JetBrains_Mono({
   weight: ["400", "500"],
 });
 
-export { siteMetadata as metadata } from "@/lib/seo";
-
-export const viewport: Viewport = {
-  themeColor: "#0d0d0d",
-};
-
-export default function RootLayout({ children }: LayoutProps<"/">) {
+/** The whole document around a page. Shared by the locale layout and the global 404. */
+export function SiteShell({ lang, children }: Readonly<{ lang: Lang; children: React.ReactNode }>) {
   return (
     <html
-      lang="en"
+      lang={lang}
       suppressHydrationWarning
       className={`${inter.variable} ${mono.variable} antialiased`}
     >

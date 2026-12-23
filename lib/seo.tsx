@@ -25,6 +25,14 @@ const keywords = [
   "Portfolio",
 ];
 
+// Set explicitly: a page's own openGraph replaces the parent's, file-based image included.
+const ogImage = {
+  url: "/opengraph-image",
+  width: 1200,
+  height: 630,
+  alt: `${profile.name} · ${profile.role}`,
+};
+
 /** Per-page metadata with canonical, OG and Twitter wired consistently. */
 export function pageMeta(title: string, description: string, path: string): Metadata {
   const url = `${siteUrl}${path}`;
@@ -39,8 +47,14 @@ export function pageMeta(title: string, description: string, path: string): Meta
       description,
       siteName: profile.name,
       locale: "en_US",
+      images: [ogImage],
     },
-    twitter: { card: "summary_large_image", title: `${title} · ${profile.name}`, description },
+    twitter: {
+      card: "summary_large_image",
+      title: `${title} · ${profile.name}`,
+      description,
+      images: [ogImage],
+    },
   };
 }
 const siteDescription = desc;
@@ -196,10 +210,12 @@ export const siteMetadata: Metadata = {
     title: `${profile.name} · ${profile.role}`,
     description: siteDescription,
     locale: "en_US",
+    images: [ogImage],
   },
   twitter: {
     card: "summary_large_image",
     title: `${profile.name} · ${profile.role}`,
     description: siteDescription,
+    images: [ogImage],
   },
 };

@@ -1,5 +1,6 @@
 import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
+import { langRedirects, langRewrites } from "./lib/i18n/config";
 
 const nextConfig: NextConfig = {
   /* config options here */
@@ -18,12 +19,17 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  // English pages keep their prefix-free URLs; see lib/i18n/config.ts.
+  rewrites: async () => langRewrites,
+  redirects: async () => langRedirects,
   // Vercel image optimization quota exceeded (402); serve images as-is.
   images: { unoptimized: true },
   cacheComponents: true,
   partialPrefetching: true,
   experimental: {
     agentUpgrade: "security",
+    // The root layout sits under app/[lang], so unmatched URLs need their own document.
+    globalNotFound: true,
   },
   turbopack: {
     rules: {
