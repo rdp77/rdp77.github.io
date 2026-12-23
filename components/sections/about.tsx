@@ -1,8 +1,8 @@
 import { story, skills, experience, education, achievements, profile } from "@/lib/profile";
 import { Section, TechIcon, btnPrimary } from "@/components/ui/primitives";
 import { Reveal, Stagger, StaggerItem } from "@/components/ui/motion";
+import Link from "next/link";
 import { Eye } from "lucide-react";
-import { ResumeMenu } from "@/components/resume-menu";
 import { AsciiAvatar } from "@/components/ascii-avatar";
 
 const toc = [
@@ -51,10 +51,10 @@ export function About() {
               ))}
             </ul>
           </nav>
-          <ResumeMenu className={`${btnPrimary} mt-6 text-sm`}>
+          <Link href="/resume" className={`${btnPrimary} mt-6 text-sm`}>
             <Eye size={16} aria-hidden />
             View resume
-          </ResumeMenu>
+          </Link>
         </aside>
 
         <div className="min-w-0 space-y-16">

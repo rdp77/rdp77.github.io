@@ -6,13 +6,11 @@ export const siteHost = new URL(siteUrl).host;
 export const resumes = {
   designed: {
     label: "Designed version",
-    note: "Visual layout",
     href: "/resume",
     source: "https://link.wreative.com/ravi",
   },
   ats: {
     label: "ATS version",
-    note: "Plain text, job portals",
     href: "/resume/ats",
     source: "https://link.wreative.com/ravi-ats",
   },
