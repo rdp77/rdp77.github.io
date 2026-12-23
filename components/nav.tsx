@@ -36,7 +36,14 @@ export function Nav() {
           className="flex h-14 items-center gap-2 font-mono text-sm font-medium md:h-16"
           onClick={() => setOpen(false)}
         >
-          <Image src="/logo-light.svg" alt="" width={24} height={24} className="size-6" priority />
+          <Image
+            src="/icon.svg"
+            alt=""
+            width={24}
+            height={24}
+            className="size-6 brightness-0 invert"
+            priority
+          />
           {profile.handle}
         </Link>
         <button

@@ -34,10 +34,10 @@ const Mascot = () => (
   <Image
     aria-hidden
     alt=""
-    src="/logo-light.svg"
+    src="/icon.svg"
     width={64}
     height={64}
-    className="my-1.5 size-16"
+    className="my-1.5 size-16 brightness-0 invert"
   />
 );
 
