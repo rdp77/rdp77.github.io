@@ -181,10 +181,14 @@ export const siteMetadata: Metadata = {
   alternates: { canonical: "/" },
   icons: {
     icon: [
-      { url: "/logo-dark.svg", type: "image/svg+xml", media: "(prefers-color-scheme: light)" },
-      { url: "/logo-light.svg", type: "image/svg+xml", media: "(prefers-color-scheme: dark)" },
+      { url: "/favicon.ico", sizes: "48x48" },
+      { url: "/icon-96.png", type: "image/png", sizes: "96x96" },
+      // Last so SVG-capable browsers pick it; switches colour itself via prefers-color-scheme.
+      { url: "/icon.svg", type: "image/svg+xml", sizes: "any" },
     ],
+    apple: { url: "/apple-touch-icon.png", sizes: "180x180" },
   },
+  appleWebApp: { title: profile.handle },
   openGraph: {
     type: "website",
     url: siteUrl,
