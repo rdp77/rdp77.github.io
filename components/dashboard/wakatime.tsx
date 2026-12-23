@@ -1,13 +1,23 @@
 import { getWakatime } from "@/lib/data/wakatime";
 import { Card, Stat, Badge } from "@/components/ui/primitives";
 import { Bar } from "@/components/ui/motion";
+import { fill, intl, localDate, localDuration, localTerm } from "@/lib/i18n/format";
+import { getDict, getLang } from "@/lib/i18n/server";
 
-function Breakdown({ title, rows }: { title: string; rows: { name: string; percent: number }[] }) {
+function Breakdown({
+  title,
+  empty,
+  rows,
+}: {
+  title: string;
+  empty: string;
+  rows: { name: string; percent: number }[];
+}) {
   return (
     <div>
       <p className="mb-2 text-xs text-faint">{title}</p>
       {rows.length === 0 ? (
-        <p className="text-sm text-faint">No data yet</p>
+        <p className="text-sm text-faint">{empty}</p>
       ) : (
         <ul className="space-y-2">
           {rows.map((r) => (
@@ -26,27 +36,33 @@ function Breakdown({ title, rows }: { title: string; rows: { name: string; perce
 }
 
 export async function WakatimeCard() {
+  const [lang, dict] = await Promise.all([getLang(), getDict()]);
+  const t = dict.home.waka;
   const { data: d, sample } = await getWakatime();
+  const time = (text: string) => localDuration(text, lang);
+  const hours = (seconds: number) =>
+    (seconds / 3600).toLocaleString(intl[lang], {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    });
+  const named = (rows: { name: string; percent: number }[]) =>
+    rows.map((r) => ({ ...r, name: localTerm(r.name, lang) }));
   const maxDay = Math.max(1, ...d.daily.map((x) => x.seconds));
   const aiPct = Math.round((d.ai.aiLines / Math.max(1, d.ai.aiLines + d.ai.humanLines)) * 100);
   return (
-    <Card title="WakaTime" sample={sample} className="md:col-span-2">
+    <Card title="WakaTime" sample={sample && dict.home.sample} className="md:col-span-2">
       <div className="grid grid-cols-2 gap-6 sm:grid-cols-3">
-        <Stat label="Total">{d.total}</Stat>
-        <Stat label="Today">{d.today}</Stat>
-        <Stat label="This week">{d.week}</Stat>
-        <Stat label="Last activity">{d.lastActivity}</Stat>
-        <Stat label="Daily average">{d.dailyAverage}</Stat>
-        <Stat label="Best day (7d)">{d.bestDay}</Stat>
+        <Stat label={t.total}>{time(d.total)}</Stat>
+        <Stat label={t.today}>{time(d.today)}</Stat>
+        <Stat label={t.week}>{time(d.week)}</Stat>
+        <Stat label={t.last}>{localTerm(localDate(d.lastActivity, lang), lang)}</Stat>
+        <Stat label={t.average}>{time(d.dailyAverage)}</Stat>
+        <Stat label={t.best}>{time(d.bestDay)}</Stat>
       </div>
       <div className="mt-8 grid gap-8 lg:grid-cols-2">
         <div>
-          <p className="mb-3 text-xs text-faint">Coding time · last 7 days</p>
-          <div
-            className="flex h-28 items-end gap-2"
-            role="img"
-            aria-label="Daily coding time, last 7 days"
-          >
+          <p className="mb-3 text-xs text-faint">{t.time}</p>
+          <div className="flex h-28 items-end gap-2" role="img" aria-label={t.timeAria}>
             {d.daily.map((x, i) => (
               <div
                 key={i}
@@ -55,32 +71,34 @@ export async function WakatimeCard() {
                 <div
                   className="peer w-full bg-violet transition-opacity hover:opacity-80"
                   style={{ height: `${Math.max(2, (x.seconds / maxDay) * 100)}%` }}
-                  title={`${x.day}: ${(x.seconds / 3600).toFixed(1)} hrs`}
+                  title={fill(t.hours, { day: localTerm(x.day, lang), n: hours(x.seconds) })}
                 />
                 <span className="group-hover/b:text-fg font-mono text-xs text-faint transition-colors">
-                  {(x.seconds / 3600).toFixed(1)}h · {x.day}
+                  {fill(t.hoursShort, { day: localTerm(x.day, lang), n: hours(x.seconds) })}
                 </span>
               </div>
             ))}
           </div>
         </div>
         <div>
-          <p className="mb-3 text-xs text-faint">AI-assisted coding · last 7 days</p>
+          <p className="mb-3 text-xs text-faint">{t.ai}</p>
           <div className="grid grid-cols-3 gap-3">
-            <Stat label="Sessions">{d.ai.sessions}</Stat>
-            <Stat label="Prompts">{d.ai.prompts}</Stat>
-            <Stat label="AI lines">{d.ai.aiLines.toLocaleString("en-US")}</Stat>
+            <Stat label={t.sessions}>{d.ai.sessions}</Stat>
+            <Stat label={t.prompts}>{d.ai.prompts}</Stat>
+            <Stat label={t.aiLines}>{d.ai.aiLines.toLocaleString(intl[lang])}</Stat>
           </div>
           <div
             className="mt-4 flex h-2 overflow-hidden bg-line"
             role="img"
-            aria-label={`${aiPct}% of added lines by AI`}
+            aria-label={fill(t.aiShare, { n: aiPct })}
           >
             <div className="bg-violet" style={{ width: `${aiPct}%` }} />
           </div>
           <p className="mt-1.5 flex justify-between text-xs text-faint">
             <span>AI {aiPct}%</span>
-            <span>Human {100 - aiPct}%</span>
+            <span>
+              {t.human} {100 - aiPct}%
+            </span>
           </p>
           {d.ai.models.length > 0 && (
             <p className="mt-3 flex flex-wrap gap-1.5">
@@ -92,10 +110,10 @@ export async function WakatimeCard() {
         </div>
       </div>
       <div className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-        <Breakdown title="Categories" rows={d.categories} />
-        <Breakdown title="Languages" rows={d.languages} />
-        <Breakdown title="Editors" rows={d.editors} />
-        <Breakdown title="Operating systems" rows={d.os} />
+        <Breakdown title={t.categories} empty={t.empty} rows={named(d.categories)} />
+        <Breakdown title={t.languages} empty={t.empty} rows={named(d.languages)} />
+        <Breakdown title={t.editors} empty={t.empty} rows={named(d.editors)} />
+        <Breakdown title={t.os} empty={t.empty} rows={named(d.os)} />
       </div>
     </Card>
   );

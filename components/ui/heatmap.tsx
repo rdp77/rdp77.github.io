@@ -11,10 +11,12 @@ export function Heatmap({
   weeks,
   hint,
   aria,
+  t,
 }: {
   weeks: HeatCell[][];
   hint: string;
   aria: string;
+  t: { recent: string; less: string; more: string };
 }) {
   const [tip, setTip] = useState<string | null>(null);
   return (
@@ -50,14 +52,14 @@ export function Heatmap({
       >
         <span className="font-mono text-fg">
           {tip ?? hint}
-          {!tip && <span className="sm:hidden"> · last 6 mo</span>}
+          {!tip && <span className="sm:hidden"> · {t.recent}</span>}
         </span>
         <span className="flex items-center gap-1">
-          Less
+          {t.less}
           {shade.map((s) => (
             <span key={s} className={`size-2.5 ${s}`} />
           ))}
-          More
+          {t.more}
         </span>
       </p>
     </div>

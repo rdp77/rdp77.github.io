@@ -50,7 +50,8 @@ export function Card({
   className,
 }: {
   title: string;
-  sample?: boolean;
+  /** Badge text, set only when the card shows sample data. */
+  sample?: { label: string; hint: string } | false;
   action?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
@@ -66,9 +67,9 @@ export function Card({
         {sample && (
           <span
             className="rounded-full bg-line px-2 py-0.5 font-mono text-xs text-fg"
-            title="API key not configured or request failed"
+            title={sample.hint}
           >
-            sample data
+            {sample.label}
           </span>
         )}
       </header>

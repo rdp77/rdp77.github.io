@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { Dict } from "@/lib/i18n/dict";
 
 const LANYARD_URL = "https://api.lanyard.rest/v1/users/493350564785029142";
 type State = "loading" | "online" | "offline";
 
 // Discord "online" = online here; anything else (idle, dnd, offline, error) counts as offline.
-export function Presence() {
+export function Presence({ t }: Readonly<{ t: Dict["home"]["presence"] }>) {
   const [state, setState] = useState<State>("loading");
 
   useEffect(() => {
@@ -41,7 +42,7 @@ export function Presence() {
         className={`size-2 rounded-full ${on ? "pulse-dot bg-ok-fg" : "bg-faint"}`}
         aria-hidden
       />
-      {state === "loading" ? "Checking presence…" : on ? "Online now" : "Offline"}
+      {state === "loading" ? t.checking : on ? t.online : t.offline}
     </p>
   );
 }

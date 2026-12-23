@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Card, Badge } from "@/components/ui/primitives";
+import type { Dict } from "@/lib/i18n/dict";
+import { fill } from "@/lib/i18n/format";
 
 type Track = {
   song: string;
@@ -19,7 +21,7 @@ const mmss = (ms: number) => {
 };
 
 // Live "now playing" via /api/spotify (Spotify Web API, server-side token).
-export function SpotifyCard() {
+export function SpotifyCard({ t }: Readonly<{ t: Dict["home"]["spotify"] }>) {
   const [track, setTrack] = useState<Track | null>(null);
   const [ready, setReady] = useState(false);
   const [now, setNow] = useState(0);
@@ -109,7 +111,7 @@ export function SpotifyCard() {
           key="loading"
           className="min-h-64 flex-1 animate-pulse bg-tint"
           role="status"
-          aria-label="Loading Spotify"
+          aria-label={t.loading}
         />
       ) : !track ? (
         <div
@@ -117,15 +119,15 @@ export function SpotifyCard() {
           className="flex min-h-64 flex-1 flex-col items-center justify-center gap-2 border border-dashed border-line p-6 text-center"
         >
           <span className="size-2 rounded-full bg-faint" aria-hidden />
-          <p className="text-sm">Not listening right now</p>
-          <p className="text-xs text-faint">Live from Spotify, updates every 15s</p>
+          <p className="text-sm">{t.idle}</p>
+          <p className="text-xs text-faint">{t.source}</p>
         </div>
       ) : (
         <>
           <div className="flex items-center justify-between">
             <Badge tone="ok">
               <span className="pulse-dot mr-1.5 size-1.5 rounded-full bg-ok-fg" aria-hidden />
-              Listening now
+              {t.listening}
             </Badge>
             <span className="flex h-4 items-end gap-[3px]" aria-hidden>
               {[0, 1, 2, 3].map((i) => (
@@ -140,13 +142,13 @@ export function SpotifyCard() {
           {/* biome-ignore lint/performance/noImgElement: external or OG image */}
           <img
             src={track.art}
-            alt={`Album art, ${track.album}`}
+            alt={fill(t.art, { album: track.album })}
             width={640}
             height={640}
             className="mt-4 aspect-square w-full border border-line object-cover"
           />
           <div className="mt-auto pt-5">
-            <p className="text-xs text-faint">Now playing</p>
+            <p className="text-xs text-faint">{t.playing}</p>
             <a
               href={`https://open.spotify.com/track/${track.id}`}
               target="_blank"
@@ -160,7 +162,7 @@ export function SpotifyCard() {
             <div
               className="mt-4"
               role="progressbar"
-              aria-label="Track progress"
+              aria-label={t.progress}
               aria-valuemin={0}
               aria-valuemax={dur}
               aria-valuenow={pos}
@@ -183,11 +185,11 @@ export function SpotifyCard() {
                 aria-pressed={listen}
                 className="border border-line px-3 py-1.5 text-xs transition-colors hover:border-violet hover:text-violet focus-visible:outline-2 focus-visible:outline-violet"
               >
-                {listen ? "Stop listening" : "Listen along"}
+                {listen ? t.stop : t.listen}
               </button>
             </div>
             <p className="mt-2 text-xs text-faint" role="status">
-              {noClip ? "No preview clip for this track" : "30s preview clip via Apple Music"}
+              {noClip ? t.noClip : t.clip}
             </p>
             {/* biome-ignore lint/a11y/useMediaCaption: music preview, no spoken content */}
             <audio ref={audio} loop preload="none" />
