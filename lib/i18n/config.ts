@@ -19,6 +19,12 @@ export const pathLang = (path: string): Lang => {
   return isLang(first) ? first : defaultLang;
 };
 
+/** The current page in another language. The 404 page has no counterpart, so it goes home. */
+export const switchPath = (lang: Lang, current: string) => {
+  const path = stripLang(current);
+  return langPath(lang, path === "/_not-found" ? "/" : path);
+};
+
 /** Everything except locale prefixes, API routes, the Sentry tunnel and Next internals. */
 export const PUBLIC_PATH = "((?!(?:en|id|api|monitoring|_next)(?:/|$)).*)";
 

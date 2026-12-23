@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useI18n } from "@/components/i18n-provider";
-import { langPath, langs, stripLang } from "@/lib/i18n/config";
+import { langs, stripLang, switchPath } from "@/lib/i18n/config";
 import { cn } from "@/lib/utils";
 
 const names = { en: "EN, English", id: "ID, Bahasa Indonesia" };
@@ -24,7 +24,7 @@ export function LangSwitcher({ onNavigate }: Readonly<{ onNavigate: () => void }
             </span>
           )}
           <Link
-            href={langPath(l, path)}
+            href={switchPath(l, path)}
             hrefLang={l}
             onClick={onNavigate}
             lang={l}

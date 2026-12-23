@@ -1,6 +1,6 @@
 import { getEthereum } from "@/lib/data/ethereum";
 import { ArrowUpRight } from "lucide-react";
-import { fill, localCount, localTerm } from "@/lib/i18n/format";
+import { fill, localCount, localDecimal, localTerm } from "@/lib/i18n/format";
 import { getDict, getLang } from "@/lib/i18n/server";
 import { Heatmap } from "@/components/ui/heatmap";
 import { Card, Stat, Badge, EmptyState } from "@/components/ui/primitives";
@@ -31,7 +31,7 @@ export async function EthereumCard() {
           </p>
         </div>
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <Stat label={t.balance}>{d.balance} ETH</Stat>
+          <Stat label={t.balance}>{localDecimal(d.balance, lang)} ETH</Stat>
           <Stat label={t.txs}>
             {lang === "id" ? d.txCountLabel.replace(",", ".") : d.txCountLabel}
           </Stat>
@@ -64,14 +64,16 @@ export async function EthereumCard() {
               >
                 {tx.direction === "in" ? "↓" : "↑"} {tx.hash.slice(0, 10)}…
               </a>
-              <span className="min-w-0 flex-1 truncate px-2 text-center text-xs">{tx.method}</span>
+              <span className="min-w-0 flex-1 truncate px-2 text-center text-xs">
+                {localTerm(tx.method, lang)}
+              </span>
               <span className="text-right">
                 {tx.value === "0.0000 ETH" ? (
                   <span className="text-faint" title={t.feeHint}>
-                    {fill(t.fee, { fee: tx.fee })}
+                    {fill(t.fee, { fee: localDecimal(tx.fee, lang) })}
                   </span>
                 ) : (
-                  tx.value
+                  localDecimal(tx.value, lang)
                 )}
               </span>
               <span className="font-mono text-xs text-faint">{localTerm(tx.when, lang)}</span>

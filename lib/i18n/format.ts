@@ -55,6 +55,8 @@ const terms = new Map([
   ["merged", "digabung"],
   ["open", "terbuka"],
   ["closed", "ditutup"],
+  ["Contract call", "Panggilan kontrak"],
+  ["mobile", "ponsel"],
   ["AI Model", "Model AI"],
   ["Online Status", "Status Online"],
   ["Provider 1", "Penyedia 1"],
@@ -67,4 +69,11 @@ export const localTerm = (text: string, lang: Lang) =>
 export const localCount = (label: string, lang: Lang) =>
   lang === "en"
     ? label
-    : label.replace(/\bcontributions?\b/, "kontribusi").replace(/\btxs?\b/, "transaksi");
+    : label
+        .replace(/\bcontributions?\b/, "kontribusi")
+        .replace(/\btxs?\b/, "transaksi")
+        .replace("Sample", "Contoh");
+
+/** Plain decimals that arrive as text, like "0.0512 ETH". */
+export const localDecimal = (text: string, lang: Lang) =>
+  lang === "en" ? text : text.replace(/(\d)\.(\d)/g, "$1,$2");

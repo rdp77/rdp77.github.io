@@ -53,9 +53,11 @@ export function PrivacyEn() {
           (OmniRoute, at ai.wreative.id), which passes them to an AI model provider. If the gateway
           is unavailable, they are sent to Groq instead. Do not enter personal or sensitive
           information. I do not keep a history of your messages. To save resources, answers are
-          cached for up to 10 minutes: in server memory together with the question, and in a hosted
-          database under a hash of the question. To limit abuse, your IP address is used as a
-          counter key for 60 seconds. Answers may be inaccurate.
+          reused for up to 10 minutes. A hosted database keeps them for that time under a hash of
+          the question. Server memory also holds the question and answer, and a copy can remain
+          there until newer ones replace it or the server restarts. To limit abuse, your IP address
+          is used as a counter key for 60 seconds in the same database, or in server memory until it
+          is cleared if the database is unavailable. Answers may be inaccurate.
         </p>
         <h2>TikTok and Instagram data</h2>
         <p>

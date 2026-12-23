@@ -6,6 +6,7 @@ import {
   langRewrites,
   PUBLIC_PATH,
   pathLang,
+  switchPath,
   stripLang,
 } from "@/lib/i18n/config";
 import { fill } from "@/lib/i18n/format";
@@ -32,6 +33,13 @@ describe("locale paths", () => {
     expect(pathLang("/id/about")).toBe("id");
     expect(pathLang("/id")).toBe("id");
     expect(pathLang("/ideas")).toBe("en");
+  });
+
+  it("switches language on the same page, or home from a 404", () => {
+    expect(switchPath("id", "/about")).toBe("/id/about");
+    expect(switchPath("en", "/id/about")).toBe("/about");
+    expect(switchPath("id", "/_not-found")).toBe("/id");
+    expect(switchPath("en", "/_not-found")).toBe("/");
   });
 
   it("accepts only supported languages", () => {

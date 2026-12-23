@@ -55,10 +55,12 @@ export function PrivacyId() {
           kelola (OmniRoute, di ai.wreative.id), yang meneruskannya ke penyedia model AI. Jika
           gateway tidak tersedia, pertanyaan dikirim ke Groq. Jangan memasukkan informasi pribadi
           atau sensitif. Saya tidak menyimpan riwayat pesan Anda. Untuk menghemat sumber daya,
-          jawaban disimpan sementara hingga 10 menit: di memori server bersama pertanyaannya, dan di
-          basis data terkelola dengan hash dari pertanyaannya. Untuk membatasi penyalahgunaan,
-          alamat IP Anda dipakai sebagai kunci penghitung selama 60 detik. Jawaban mungkin tidak
-          akurat.
+          jawaban dipakai ulang hingga 10 menit. Basis data terkelola menyimpannya selama waktu itu
+          dengan hash dari pertanyaannya. Memori server juga menyimpan pertanyaan dan jawabannya,
+          dan salinannya dapat tetap ada sampai digantikan oleh yang lebih baru atau server dimulai
+          ulang. Untuk membatasi penyalahgunaan, alamat IP Anda dipakai sebagai kunci penghitung
+          selama 60 detik di basis data yang sama, atau di memori server sampai dibersihkan jika
+          basis data tidak tersedia. Jawaban mungkin tidak akurat.
         </p>
         <h2>Data TikTok dan Instagram</h2>
         <p>
