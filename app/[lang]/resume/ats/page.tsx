@@ -1,17 +1,20 @@
-import type { Metadata } from "next";
-import { JsonLd, breadcrumb, pageMeta } from "@/lib/seo";
+import { getDict, getLang, pageMetadata } from "@/lib/i18n/server";
+import { JsonLd, breadcrumb } from "@/lib/seo";
 import { Resume } from "@/components/sections/resume";
 
-export const metadata: Metadata = pageMeta(
-  "Resume (ATS version)",
-  "Plain-text style resume of Moh Ravi Dwi Putra for job portals and applicant tracking systems.",
-  "/resume/ats",
-);
+export const generateMetadata = () => pageMetadata("ats", "/resume/ats");
 
-export default function Page() {
+export default async function Page() {
+  const [lang, dict] = await Promise.all([getLang(), getDict()]);
   return (
     <>
-      <JsonLd data={breadcrumb(["Resume", "/resume"], ["ATS version", "/resume/ats"])} />
+      <JsonLd
+        data={breadcrumb(
+          lang,
+          [dict.seo.resume.title, "/resume"],
+          [dict.seo.ats.crumb, "/resume/ats"],
+        )}
+      />
       <Resume version="ats" />
     </>
   );

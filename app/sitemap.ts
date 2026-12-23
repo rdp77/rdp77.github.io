@@ -1,10 +1,11 @@
 import type { MetadataRoute } from "next";
-import { siteUrl } from "@/lib/profile";
+import { langs } from "@/lib/i18n/config";
+import { absUrl } from "@/lib/seo";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const lastModified = new Date();
   return [
-    "",
+    "/",
     "/projects",
     "/creators",
     "/about",
@@ -13,10 +14,15 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/contact",
     "/privacy",
     "/terms",
-  ].map((p) => ({
-    url: `${siteUrl}${p}`,
-    lastModified,
-    changeFrequency: p === "" ? "daily" : "monthly",
-    priority: p === "" ? 1 : 0.7,
-  }));
+  ].flatMap((p) =>
+    langs.map((lang) => ({
+      url: absUrl(lang, p),
+      lastModified,
+      changeFrequency: p === "/" ? ("daily" as const) : ("monthly" as const),
+      priority: p === "/" ? 1 : 0.7,
+      alternates: {
+        languages: { en: absUrl("en", p), id: absUrl("id", p), "x-default": absUrl("en", p) },
+      },
+    })),
+  );
 }

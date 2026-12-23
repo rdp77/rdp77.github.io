@@ -1,21 +1,16 @@
-import type { Metadata } from "next";
-import { JsonLd, breadcrumb, pageMeta } from "@/lib/seo";
-import { getDict } from "@/lib/i18n/server";
+import { getDict, getLang, pageMetadata } from "@/lib/i18n/server";
+import { JsonLd, breadcrumb } from "@/lib/seo";
 import { Creators } from "@/components/sections/creators";
 
-export const metadata: Metadata = pageMeta(
-  "Creators",
-  "Content by Moh Ravi Dwi Putra on YouTube, TikTok and Instagram about software, tech and building in public.",
-  "/creators",
-);
+export const generateMetadata = () => pageMetadata("creators", "/creators");
 
 export default async function Page() {
-  const t = await getDict();
+  const [lang, dict] = await Promise.all([getLang(), getDict()]);
   return (
     <>
-      <JsonLd data={breadcrumb(["Creators", "/creators"])} />
+      <JsonLd data={breadcrumb(lang, [dict.seo.creators.title, "/creators"])} />
 
-      <Creators t={t.creators} v={t.validation} />
+      <Creators t={dict.creators} v={dict.validation} />
     </>
   );
 }

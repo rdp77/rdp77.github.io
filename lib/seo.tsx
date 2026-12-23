@@ -1,9 +1,28 @@
 import type { Metadata } from "next";
+import { type Lang, langPath } from "@/lib/i18n/config";
+import { content } from "@/lib/i18n/content";
+import { dicts } from "@/lib/i18n/dict";
+import { fill } from "@/lib/i18n/format";
 import { profile, siteUrl, experience, education, skills } from "@/lib/profile";
-import { projects } from "@/lib/projects";
 
 const ID = { person: `${siteUrl}/#person`, site: `${siteUrl}/#website` };
-const desc = `${profile.name} (${profile.handle}) · ${profile.role} based in Surabaya, Indonesia. Back-end APIs, Laravel, Next.js, Flutter, cloud and Web3.`;
+const desc = (lang: Lang) =>
+  fill(dicts[lang].seo.site, {
+    name: profile.name,
+    handle: profile.handle,
+    role: profile.role,
+  });
+const locale = { en: "en_US", id: "id_ID" } as const;
+
+/** Absolute URL of a prefix-free path; the English home page has no trailing slash. */
+export const absUrl = (lang: Lang, path: string) =>
+  `${siteUrl}${langPath(lang, path)}`.replace(/\/$/, "");
+
+/** Canonical and hreflang links for a page that exists in both languages. */
+export const alternates = (lang: Lang, path: string) => ({
+  canonical: langPath(lang, path),
+  languages: { en: path, id: langPath("id", path), "x-default": path },
+});
 
 const keywords = [
   "Moh Ravi Dwi Putra",
@@ -34,19 +53,18 @@ const ogImage = {
 };
 
 /** Per-page metadata with canonical, OG and Twitter wired consistently. */
-export function pageMeta(title: string, description: string, path: string): Metadata {
-  const url = `${siteUrl}${path}`;
+export function pageMeta(lang: Lang, title: string, description: string, path: string): Metadata {
   return {
     title,
     description,
-    alternates: { canonical: path || "/" },
+    alternates: alternates(lang, path),
     openGraph: {
       type: "website",
-      url,
+      url: absUrl(lang, path),
       title: `${title} · ${profile.name}`,
       description,
       siteName: profile.name,
-      locale: "en_US",
+      locale: locale[lang],
       images: [ogImage],
     },
     twitter: {
@@ -57,7 +75,6 @@ export function pageMeta(title: string, description: string, path: string): Meta
     },
   };
 }
-const siteDescription = desc;
 
 export function JsonLd({ data }: { data: object }) {
   return (
@@ -68,20 +85,20 @@ export function JsonLd({ data }: { data: object }) {
   );
 }
 
-export function breadcrumb(...items: [name: string, path: string][]) {
+export function breadcrumb(lang: Lang, ...items: [name: string, path: string][]) {
   return {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
-    itemListElement: [["Home", ""], ...items].map(([name, path], i) => ({
+    itemListElement: [[dicts[lang].seo.home, "/"], ...items].map(([name, path], i) => ({
       "@type": "ListItem",
       position: i + 1,
       name,
-      item: `${siteUrl}${path}`,
+      item: absUrl(lang, path),
     })),
   };
 }
 
-export const siteGraph = {
+export const siteGraph = (lang: Lang) => ({
   "@context": "https://schema.org",
   "@graph": [
     {
@@ -89,8 +106,8 @@ export const siteGraph = {
       "@id": ID.site,
       url: siteUrl,
       name: `${profile.name} · ${profile.role}`,
-      description: desc,
-      inLanguage: "en",
+      description: desc(lang),
+      inLanguage: lang,
       publisher: { "@id": ID.person },
     },
     {
@@ -101,7 +118,7 @@ export const siteGraph = {
       url: siteUrl,
       image: `${siteUrl}/avatar.webp`,
       jobTitle: profile.role,
-      description: desc,
+      description: desc(lang),
       homeLocation: {
         "@type": "Place",
         name: "Surabaya, East Java, Indonesia",
@@ -125,26 +142,28 @@ export const siteGraph = {
       mainEntityOfPage: { "@id": ID.site },
     },
   ],
-};
+});
 
-export const profilePage = {
+export const profilePage = (lang: Lang) => ({
   "@context": "https://schema.org",
   "@type": "ProfilePage",
-  url: `${siteUrl}/about`,
-  name: `About ${profile.name}`,
+  url: absUrl(lang, "/about"),
+  inLanguage: lang,
+  name: fill(dicts[lang].seo.aboutPerson, { name: profile.name }),
   mainEntity: { "@id": ID.person },
-};
+});
 
-export const projectsList = {
+export const projectsList = (lang: Lang) => ({
   "@context": "https://schema.org",
   "@type": "CollectionPage",
-  url: `${siteUrl}/projects`,
-  name: `Projects by ${profile.name}`,
+  url: absUrl(lang, "/projects"),
+  inLanguage: lang,
+  name: fill(dicts[lang].seo.projectsBy, { name: profile.name }),
   author: { "@id": ID.person },
   mainEntity: {
     "@type": "ItemList",
-    numberOfItems: projects.length,
-    itemListElement: projects.map((p, i) => ({
+    numberOfItems: content(lang).projects.length,
+    itemListElement: content(lang).projects.map((p, i) => ({
       "@type": "ListItem",
       position: i + 1,
       item: {
@@ -156,20 +175,21 @@ export const projectsList = {
       },
     })),
   },
-};
+});
 
-export const contactPage = {
+export const contactPage = (lang: Lang) => ({
   "@context": "https://schema.org",
   "@type": "ContactPage",
-  url: `${siteUrl}/contact`,
-  name: `Contact ${profile.name}`,
+  url: absUrl(lang, "/contact"),
+  inLanguage: lang,
+  name: fill(dicts[lang].seo.contactPerson, { name: profile.name }),
   mainEntity: { "@id": ID.person },
-};
+});
 
-export const siteMetadata: Metadata = {
+export const siteMetadata = (lang: Lang): Metadata => ({
   metadataBase: new URL(siteUrl),
   title: { default: `${profile.name} · ${profile.role}`, template: `%s · ${profile.name}` },
-  description: siteDescription,
+  description: desc(lang),
   keywords,
   authors: [{ name: profile.name, url: siteUrl }],
   creator: profile.name,
@@ -192,7 +212,6 @@ export const siteMetadata: Metadata = {
     "geo.position": "-7.2575;112.7521",
     ICBM: "-7.2575, 112.7521",
   },
-  alternates: { canonical: "/" },
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "48x48" },
@@ -205,17 +224,17 @@ export const siteMetadata: Metadata = {
   appleWebApp: { title: profile.handle },
   openGraph: {
     type: "website",
-    url: siteUrl,
+    url: absUrl(lang, "/"),
     siteName: profile.name,
     title: `${profile.name} · ${profile.role}`,
-    description: siteDescription,
-    locale: "en_US",
+    description: desc(lang),
+    locale: locale[lang],
     images: [ogImage],
   },
   twitter: {
     card: "summary_large_image",
     title: `${profile.name} · ${profile.role}`,
-    description: siteDescription,
+    description: desc(lang),
     images: [ogImage],
   },
-};
+});

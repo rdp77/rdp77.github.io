@@ -1,18 +1,15 @@
-import type { Metadata } from "next";
-import { JsonLd, breadcrumb, pageMeta, profilePage } from "@/lib/seo";
+import { getDict, getLang, pageMetadata } from "@/lib/i18n/server";
+import { JsonLd, breadcrumb, profilePage } from "@/lib/seo";
 import { About } from "@/components/sections/about";
 
-export const metadata: Metadata = pageMeta(
-  "About",
-  "Story, skills, experience, education and certifications of Moh Ravi Dwi Putra, a software and forward deployed engineer from Surabaya, Indonesia.",
-  "/about",
-);
+export const generateMetadata = () => pageMetadata("about", "/about");
 
-export default function Page() {
+export default async function Page() {
+  const [lang, dict] = await Promise.all([getLang(), getDict()]);
   return (
     <>
-      <JsonLd data={breadcrumb(["About", "/about"])} />
-      <JsonLd data={profilePage} />
+      <JsonLd data={breadcrumb(lang, [dict.seo.about.title, "/about"])} />
+      <JsonLd data={profilePage(lang)} />
       <About />
     </>
   );

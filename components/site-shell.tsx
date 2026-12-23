@@ -35,7 +35,7 @@ export function SiteShell({ lang, children }: Readonly<{ lang: Lang; children: R
       <body suppressHydrationWarning>
         <I18nProvider lang={lang} t={t.global}>
           <TerminalProvider>
-            <JsonLd data={siteGraph} />
+            <JsonLd data={siteGraph(lang)} />
             <a
               href="#main"
               className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:bg-inverse-bg focus:px-4 focus:py-2 focus:text-inverse-fg"
