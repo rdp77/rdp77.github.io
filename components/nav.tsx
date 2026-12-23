@@ -6,20 +6,24 @@ import { Menu, X, User, Clapperboard, LayoutDashboard, FolderGit2, Mail } from "
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useI18n } from "@/components/i18n-provider";
+import { LangSwitcher } from "@/components/lang-switcher";
+import { langPath, stripLang } from "@/lib/i18n/config";
 import { profile } from "@/lib/profile";
 import { Container } from "@/components/ui/primitives";
 import { cn } from "@/lib/utils";
 
 const routes = [
-  { href: "/about", icon: User, label: "About" },
-  { href: "/creators", icon: Clapperboard, label: "Creators" },
-  { href: "/", icon: LayoutDashboard, label: "Dashboard" },
-  { href: "/projects", icon: FolderGit2, label: "Projects" },
-  { href: "/contact", icon: Mail, label: "Contact" },
-];
+  { href: "/about", icon: User, key: "about" },
+  { href: "/creators", icon: Clapperboard, key: "creators" },
+  { href: "/", icon: LayoutDashboard, key: "dashboard" },
+  { href: "/projects", icon: FolderGit2, key: "projects" },
+  { href: "/contact", icon: Mail, key: "contact" },
+] as const;
 
 export function Nav() {
-  const path = usePathname();
+  const { lang, t } = useI18n();
+  const path = stripLang(usePathname());
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!open) return;
@@ -32,7 +36,7 @@ export function Nav() {
     <header className="sticky top-0 z-40 bg-bg/80 backdrop-blur-md">
       <Container className="relative flex flex-wrap items-center justify-between gap-x-6 border-b border-line md:flex-nowrap">
         <Link
-          href="/"
+          href={langPath(lang, "/")}
           className="flex h-14 items-center gap-2 font-mono text-sm font-medium md:h-16"
           onClick={() => setOpen(false)}
         >
@@ -46,33 +50,13 @@ export function Nav() {
           />
           {profile.handle}
         </Link>
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls="mobile-menu"
-          aria-label={open ? "Close menu" : "Open menu"}
-          onClick={() => setOpen((o) => !o)}
-          className="-mr-2 grid size-11 place-items-center rounded-sm hover:bg-tint md:hidden"
-        >
-          <AnimatePresence mode="wait" initial={false}>
-            <m.span
-              key={open ? "x" : "m"}
-              initial={{ opacity: 0, rotate: -90, scale: 0.7 }}
-              animate={{ opacity: 1, rotate: 0, scale: 1 }}
-              exit={{ opacity: 0, rotate: 90, scale: 0.7 }}
-              transition={{ duration: 0.15 }}
-            >
-              {open ? <X size={22} aria-hidden /> : <Menu size={22} aria-hidden />}
-            </m.span>
-          </AnimatePresence>
-        </button>
-        <nav aria-label="Primary" className="hidden md:flex">
+        <nav aria-label={t.nav.primary} className="hidden md:ml-auto md:flex">
           {routes.map((r) => {
             const active = isActive(r.href);
             return (
               <Link
                 key={r.href}
-                href={r.href}
+                href={langPath(lang, r.href)}
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "group relative flex h-11 items-center px-3 text-sm font-medium whitespace-nowrap transition-colors md:h-16",
@@ -87,7 +71,7 @@ export function Nav() {
                   aria-hidden
                 />
                 {active && <span className="mr-2 size-1.5 bg-violet" aria-hidden />}
-                {r.label}
+                {t.nav[r.key]}
                 <span
                   className={cn(
                     "absolute inset-x-3 bottom-0 h-0.5 origin-left bg-violet transition-transform duration-200",
@@ -101,11 +85,34 @@ export function Nav() {
             );
           })}
         </nav>
+        <div className="flex items-center gap-1">
+          <LangSwitcher />
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls="mobile-menu"
+            aria-label={open ? t.nav.close : t.nav.open}
+            onClick={() => setOpen((o) => !o)}
+            className="-mr-2 grid size-11 place-items-center rounded-sm hover:bg-tint md:hidden"
+          >
+            <AnimatePresence mode="wait" initial={false}>
+              <m.span
+                key={open ? "x" : "m"}
+                initial={{ opacity: 0, rotate: -90, scale: 0.7 }}
+                animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                exit={{ opacity: 0, rotate: 90, scale: 0.7 }}
+                transition={{ duration: 0.15 }}
+              >
+                {open ? <X size={22} aria-hidden /> : <Menu size={22} aria-hidden />}
+              </m.span>
+            </AnimatePresence>
+          </button>
+        </div>
         <AnimatePresence>
           {open && (
             <m.nav
               id="mobile-menu"
-              aria-label="Mobile"
+              aria-label={t.nav.mobile}
               className="absolute inset-x-0 top-full overflow-hidden border-b border-line bg-bg md:hidden"
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: "auto", opacity: 1 }}
@@ -130,7 +137,7 @@ export function Nav() {
                       className="border-b border-line last:border-b-0"
                     >
                       <Link
-                        href={r.href}
+                        href={langPath(lang, r.href)}
                         onClick={() => setOpen(false)}
                         aria-current={active ? "page" : undefined}
                         className={cn(
@@ -143,7 +150,7 @@ export function Nav() {
                           className={active ? "text-violet" : "text-muted"}
                           aria-hidden
                         />
-                        {r.label}
+                        {t.nav[r.key]}
                       </Link>
                     </m.li>
                   );

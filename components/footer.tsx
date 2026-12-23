@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { Heart, Coffee, Wallet } from "lucide-react";
+import { type Lang, langPath } from "@/lib/i18n/config";
+import type { Dict } from "@/lib/i18n/dict";
 import { profile } from "@/lib/profile";
 import { Container } from "@/components/ui/primitives";
 import { Reveal } from "@/components/ui/motion";
@@ -18,16 +20,16 @@ const donateIcon: Record<string, React.ReactNode> = {
   Yapp: <Wallet size={16} />,
 };
 
-export function Footer() {
+export function Footer({ lang, t }: Readonly<{ lang: Lang; t: Dict["footer"] }>) {
   return (
     <footer className="border-t border-line">
       <Container className="grid gap-10 py-16 md:grid-cols-[2fr_1fr_1fr]">
         <Reveal className="min-w-0">
-          <h2 className="mb-3 font-mono text-xs text-faint">Contact</h2>
+          <h2 className="mb-3 font-mono text-xs text-faint">{t.contact}</h2>
           <EmailLink />
         </Reveal>
         <Reveal delay={0.08}>
-          <h2 className="mb-3 font-mono text-xs text-faint">Social</h2>
+          <h2 className="mb-3 font-mono text-xs text-faint">{t.social}</h2>
           <ul className="space-y-2">
             {profile.socials
               .filter((s) => !creatorPlatforms.includes(s.label))
@@ -44,7 +46,7 @@ export function Footer() {
           </ul>
         </Reveal>
         <Reveal delay={0.16}>
-          <h2 className="mb-3 font-mono text-xs text-faint">Donate</h2>
+          <h2 className="mb-3 font-mono text-xs text-faint">{t.donate}</h2>
           <ul className="space-y-2">
             {profile.donate.map((s) => (
               <li key={s.label}>
@@ -60,14 +62,20 @@ export function Footer() {
       <Container className="flex flex-wrap justify-between gap-2 border-t border-line py-6 text-xs text-faint">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <span>© {profile.name}</span>
-          <Link href="/privacy" className="py-2 underline-offset-4 hover:text-fg hover:underline">
-            Privacy Policy
+          <Link
+            href={langPath(lang, "/privacy")}
+            className="py-2 underline-offset-4 hover:text-fg hover:underline"
+          >
+            {t.privacy}
           </Link>
-          <Link href="/terms" className="py-2 underline-offset-4 hover:text-fg hover:underline">
-            Terms
+          <Link
+            href={langPath(lang, "/terms")}
+            className="py-2 underline-offset-4 hover:text-fg hover:underline"
+          >
+            {t.terms}
           </Link>
         </div>
-        <span>Design inspired by Render.com.</span>
+        <span>{t.credit}</span>
       </Container>
     </footer>
   );

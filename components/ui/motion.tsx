@@ -10,6 +10,8 @@ import {
   useReducedMotion,
 } from "motion/react";
 import { useEffect, useRef, useState } from "react";
+import { useI18n } from "@/components/i18n-provider";
+import { intl } from "@/lib/i18n/format";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -96,8 +98,9 @@ export function Counter({ value, decimals = 0 }: { value: number; decimals?: num
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true });
   const reduce = useReducedMotion();
+  const locale = intl[useI18n().lang];
   const fmt = (n: number) =>
-    n.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    n.toLocaleString(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
   const [text, setText] = useState(fmt(value));
   // biome-ignore lint/correctness/useExhaustiveDependencies: fmt recreated each render
   useEffect(() => {
