@@ -232,7 +232,11 @@ export async function POST(req: Request) {
           .slice(0, MAX_INPUT)
       : "";
   if (!q || INJECTION.test(q)) return Response.json({ answer: refusal(q) });
-  if (!chain.length) return Response.json({ answer: "AI is not configured." }, { status: 503 });
+  if (!chain.length)
+    return Response.json(
+      { answer: "AI is not configured.", code: "unconfigured" },
+      { status: 503 },
+    );
   const cacheKey = q.toLowerCase();
   const hit = cache.get(cacheKey);
   if (hit && hit.exp > Date.now()) return Response.json({ answer: hit.answer });
@@ -241,7 +245,7 @@ export async function POST(req: Request) {
   if (shared) return Response.json({ answer: shared });
   if (await limited(req))
     return Response.json(
-      { answer: "Too many questions. Try again in a minute." },
+      { answer: "Too many questions. Try again in a minute.", code: "limited" },
       { status: 429, headers: { "Retry-After": "60" } },
     );
   try {
@@ -321,12 +325,15 @@ export async function POST(req: Request) {
     // Rate limits are expected on the free tier: answer politely, don't alert Sentry.
     if (err instanceof Error && err.message === "ai 429")
       return Response.json(
-        { answer: "The AI is a bit busy right now (rate limit). Try again in a minute." },
+        {
+          answer: "The AI is a bit busy right now (rate limit). Try again in a minute.",
+          code: "busy",
+        },
         { status: 429, headers: { "Retry-After": "60" } },
       );
     reportError("chat", err);
     return Response.json(
-      { answer: "AI is unavailable right now. Try again later." },
+      { answer: "AI is unavailable right now. Try again later.", code: "unavailable" },
       { status: 502 },
     );
   }

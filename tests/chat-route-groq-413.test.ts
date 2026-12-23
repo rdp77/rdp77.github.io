@@ -47,6 +47,10 @@ describe("POST /api/chat when every Groq model fails", () => {
     const res = await post("what do you do? 1");
     expect(reportError).not.toHaveBeenCalled(); // FAILS today: reports "groq 413"
     expect(res.status).toBe(429);
+    expect(await res.json()).toEqual({
+      answer: "The AI is a bit busy right now (rate limit). Try again in a minute.",
+      code: "busy",
+    });
   });
 
   it("413 on every model is reported once with the real status", async () => {
@@ -56,6 +60,7 @@ describe("POST /api/chat when every Groq model fails", () => {
     );
     const res = await post("what do you do? 2");
     expect(res.status).toBe(502);
+    expect((await res.json()).code).toBe("unavailable");
     expect(reportError).toHaveBeenCalledTimes(1);
   });
 });

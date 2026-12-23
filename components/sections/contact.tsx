@@ -5,6 +5,7 @@ import type HCaptcha from "@hcaptcha/react-hcaptcha";
 import { Captcha, useCaptchaOn } from "@/components/captcha";
 import { Section, btnPrimary, field } from "@/components/ui/primitives";
 import { ContactAside } from "@/components/contact-aside";
+import type { Dict } from "@/lib/i18n/dict";
 import { loadValidation, submitContact, validateContact, type ContactErrors } from "@/lib/contact";
 
 type State = "idle" | "loading" | "success" | "error";
@@ -22,11 +23,19 @@ function FieldError({ id, message }: { id?: string; message?: string }) {
 
 const AUTOCOMPLETE = { name: "name", email: "email", subject: "off" } as const;
 
-function TextField({ name, error }: { name: keyof typeof AUTOCOMPLETE; error?: string }) {
+function TextField({
+  name,
+  label,
+  error,
+}: {
+  name: keyof typeof AUTOCOMPLETE;
+  label: string;
+  error?: string;
+}) {
   return (
     <div>
-      <label htmlFor={name} className="mb-1.5 block text-sm font-medium capitalize">
-        {name}
+      <label htmlFor={name} className="mb-1.5 block text-sm font-medium">
+        {label}
       </label>
       <input
         id={name}
@@ -43,7 +52,8 @@ function TextField({ name, error }: { name: keyof typeof AUTOCOMPLETE; error?: s
   );
 }
 
-export function Contact() {
+export function Contact({ t, v }: Readonly<{ t: Dict["contact"]; v: Dict["validation"] }>) {
+  const text = (code?: keyof typeof v) => code && v[code];
   const formRef = useRef<HTMLFormElement>(null);
   const [captchaOn, turnCaptchaOn] = useCaptchaOn(formRef);
   const [captchaFailed, setCaptchaFailed] = useState(false);
@@ -78,14 +88,14 @@ export function Contact() {
       captcha.current?.resetCaptcha();
       setState("success");
     } catch (err) {
-      setFailMsg(err instanceof Error ? err.message : "");
+      setFailMsg((err instanceof Error && v[err.message as keyof typeof v]) || "");
       captcha.current?.resetCaptcha();
       setState("error");
     }
   }
 
   return (
-    <Section h1 id="contact" eyebrow="Contact" title="Let's talk">
+    <Section h1 id="contact" title={t.title}>
       <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_380px]">
         <form
           ref={formRef}
@@ -99,11 +109,11 @@ export function Contact() {
           aria-busy={state === "loading"}
         >
           {(["name", "email", "subject"] as const).map((k) => (
-            <TextField key={k} name={k} error={errors[k]} />
+            <TextField key={k} name={k} label={t[k]} error={text(errors[k])} />
           ))}
           <div>
             <label htmlFor="message" className="mb-1.5 block text-sm font-medium">
-              Message
+              {t.message}
             </label>
             <textarea
               id="message"
@@ -114,7 +124,7 @@ export function Contact() {
               aria-invalid={!!errors.message}
               aria-describedby={errors.message ? "message-err" : undefined}
             />
-            <FieldError id="message-err" message={errors.message} />
+            <FieldError id="message-err" message={text(errors.message)} />
           </div>
           {siteKey && (
             // 78px is the height of the hCaptcha checkbox; reserved so the button doesn't move.
@@ -128,10 +138,8 @@ export function Contact() {
                   onError={() => setCaptchaFailed(true)}
                 />
               )}
-              {captchaFailed && (
-                <FieldError message="Verification failed to load. Disable your ad blocker or open in another browser." />
-              )}
-              {errors.captcha && <FieldError message={errors.captcha} />}
+              {captchaFailed && <FieldError message={t.captchaDown} />}
+              {errors.captcha && <FieldError message={text(errors.captcha)} />}
             </div>
           )}
           <div className="flex items-center gap-4">
@@ -140,23 +148,19 @@ export function Contact() {
               disabled={state === "loading"}
               className={`${btnPrimary} disabled:opacity-60`}
             >
-              {state === "loading" ? "Sending…" : "Send message"}
+              {state === "loading" ? t.sending : t.send}
             </button>
             <p role="status" aria-live="polite" className="text-sm">
-              {state === "success" && (
-                <span className="text-ok-fg">Thanks, your message was sent.</span>
-              )}
+              {state === "success" && <span className="text-ok-fg">{t.sent}</span>}
               {state === "error" && (
                 <span className="text-bad-fg">
-                  {accessKey
-                    ? failMsg || "Something went wrong. Please try again."
-                    : "Form not configured (missing NEXT_PUBLIC_WEB3FORMS_KEY)."}
+                  {accessKey ? failMsg || t.failed : t.unconfigured}
                 </span>
               )}
             </p>
           </div>
         </form>
-        <ContactAside />
+        <ContactAside t={t} />
       </div>
     </Section>
   );

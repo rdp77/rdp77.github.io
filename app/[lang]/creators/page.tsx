@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { JsonLd, breadcrumb, pageMeta } from "@/lib/seo";
+import { getDict } from "@/lib/i18n/server";
 import { Creators } from "@/components/sections/creators";
 
 export const metadata: Metadata = pageMeta(
@@ -8,12 +9,13 @@ export const metadata: Metadata = pageMeta(
   "/creators",
 );
 
-export default function Page() {
+export default async function Page() {
+  const t = await getDict();
   return (
     <>
       <JsonLd data={breadcrumb(["Creators", "/creators"])} />
 
-      <Creators />
+      <Creators t={t.creators} v={t.validation} />
     </>
   );
 }

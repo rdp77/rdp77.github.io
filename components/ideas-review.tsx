@@ -6,6 +6,7 @@ import { Tabs } from "radix-ui";
 import { TabList, TabTrigger } from "@/components/ui/tabs";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { btnPrimary, btnSecondary, EmptyState, field, Section } from "@/components/ui/primitives";
+import type { Dict } from "@/lib/i18n/dict";
 import { adminKeySchema } from "@/lib/validation";
 
 type Idea = { id: string; text: string; name: string; up: number; down: number; url?: string };
@@ -116,10 +117,12 @@ function Unlock({
   checking,
   error,
   onSubmit,
+  v,
 }: Readonly<{
   checking: boolean;
   error: string;
   onSubmit: (key: string, captcha: string) => void;
+  v: Dict["validation"];
 }>) {
   const [show, setShow] = useState(false);
   const [localError, setLocalError] = useState("");
@@ -135,8 +138,8 @@ function Unlock({
           const r = adminKeySchema.safeParse({
             key: new FormData(e.currentTarget).get("key") ?? "",
           });
-          if (!r.success) return setLocalError(r.error.issues[0]?.message ?? "");
-          if (SITE_KEY && !captcha) return setLocalError("Please complete the verification.");
+          if (!r.success) return setLocalError(v.adminKey);
+          if (SITE_KEY && !captcha) return setLocalError(v.captcha);
           setLocalError("");
           onSubmit(r.data.key, captcha);
           // The token works once; a retry needs a fresh challenge.
@@ -223,7 +226,7 @@ function Unlock({
   );
 }
 
-export function Review() {
+export function Review({ v }: Readonly<{ v: Dict["validation"] }>) {
   const [key, setKey] = useState<string | null>(null);
   const [lists, setLists] = useState<Lists | null>(null);
   const [error, setError] = useState("");
@@ -283,7 +286,7 @@ export function Review() {
     setError("");
   }
 
-  if (!key || !lists) return <Unlock checking={checking} error={error} onSubmit={load} />;
+  if (!key || !lists) return <Unlock v={v} checking={checking} error={error} onSubmit={load} />;
 
   const byStatus: [string, Idea[], Action[]][] = [
     ["Pending", lists.pending, ["approve", "delete"]],

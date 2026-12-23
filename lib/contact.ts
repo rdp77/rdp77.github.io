@@ -1,11 +1,15 @@
+import type { ValidationCode } from "@/lib/validation";
+
 export type ContactErrors = Partial<
-  Record<"name" | "email" | "subject" | "message" | "captcha", string>
+  Record<"name" | "email" | "subject" | "message" | "captcha", ValidationCode>
 >;
 
 // Zod is loaded on demand so it stays out of the page bundle. Call early to have it ready on submit.
 export const loadValidation = () => import("@/lib/validation");
 
-const FAIL = "Could not send your message. Check your connection and try again.";
+// Thrown errors carry a ValidationCode as their message; the form shows the matching text.
+const FAIL: ValidationCode = "send";
+const TOO_MANY: ValidationCode = "tooMany";
 
 export async function validateContact(
   get: (k: string) => string,
@@ -37,6 +41,5 @@ export async function submitContact(fd: FormData, accessKey: string): Promise<vo
     success: boolean;
     message?: string;
   } | null;
-  if (!json?.success)
-    throw new Error(res.status === 429 ? "Too many attempts. Wait a minute and retry." : FAIL);
+  if (!json?.success) throw new Error(res.status === 429 ? TOO_MANY : FAIL);
 }

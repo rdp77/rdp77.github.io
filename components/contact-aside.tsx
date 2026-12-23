@@ -2,17 +2,20 @@
 
 import { useEffect, useState } from "react";
 import { ArrowUpRight, MapPin, Clock, Mail } from "lucide-react";
+import { useI18n } from "@/components/i18n-provider";
+import type { Dict } from "@/lib/i18n/dict";
 import { profile } from "@/lib/profile";
 import { EmailLink } from "@/components/email-link";
 import { SocialIcon } from "@/components/social-icon";
 import { RoleSwap } from "@/components/ui/role-swap";
 
 function LocalTime() {
+  const locale = useI18n().lang === "en" ? "en-GB" : "id-ID";
   const [t, setT] = useState("");
   useEffect(() => {
     const f = () =>
       setT(
-        new Intl.DateTimeFormat("en-GB", {
+        new Intl.DateTimeFormat(locale, {
           timeZone: profile.timezone,
           hour: "2-digit",
           minute: "2-digit",
@@ -21,15 +24,15 @@ function LocalTime() {
     f();
     const id = setInterval(f, 30_000);
     return () => clearInterval(id);
-  }, []);
+  }, [locale]);
   return <span className="font-mono tabular-nums">{t || "--:--"}</span>;
 }
 
 const row = "flex items-center gap-3 border-b border-line py-3 text-sm last:border-b-0";
 
-export function ContactAside() {
+export function ContactAside({ t }: Readonly<{ t: Dict["contact"] }>) {
   return (
-    <aside aria-label="Profile and links" className="min-w-0 space-y-8">
+    <aside aria-label={t.aside} className="min-w-0 space-y-8">
       <div className="border border-line p-5">
         <p className="text-lg font-medium">{profile.name}</p>
         <p className="text-sm text-muted">
@@ -38,19 +41,19 @@ export function ContactAside() {
         <ul className="mt-4">
           <li className={row}>
             <MapPin size={16} className="text-faint" aria-hidden />
-            <span className="text-faint">Based in</span>
+            <span className="text-faint">{t.based}</span>
             <span className="ml-auto">{profile.location}</span>
           </li>
           <li className={row}>
             <Clock size={16} className="text-faint" aria-hidden />
-            <span className="text-faint">Local time</span>
+            <span className="text-faint">{t.time}</span>
             <span className="ml-auto">
               <LocalTime /> <span className="text-faint">· {profile.timezone}</span>
             </span>
           </li>
           <li className={row}>
             <Mail size={16} className="text-faint" aria-hidden />
-            <span className="text-faint">Email</span>
+            <span className="text-faint">{t.email}</span>
             <span className="ml-auto min-w-0">
               <EmailLink className="text-sm" arrow="size-3.5" />
             </span>
@@ -58,7 +61,7 @@ export function ContactAside() {
         </ul>
       </div>
       <div>
-        <h2 className="mb-3 font-mono text-xs text-faint">Find me online</h2>
+        <h2 className="mb-3 font-mono text-xs text-faint">{t.online}</h2>
         <ul className="border-t border-line">
           {profile.socials.map((s) => (
             <li key={s.label}>

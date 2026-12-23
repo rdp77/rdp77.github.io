@@ -2,6 +2,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { Terminal as TerminalIcon } from "lucide-react";
+import { useI18n } from "@/components/i18n-provider";
 
 type Ctx = { open: boolean; setOpen: (v: boolean) => void };
 const TerminalCtx = createContext<Ctx>({ open: false, setOpen: () => {} });
@@ -12,6 +13,7 @@ export function TerminalProvider({ children }: { children: ReactNode }) {
 }
 
 export function TerminalFab() {
+  const { t } = useI18n();
   const { open, setOpen } = useContext(TerminalCtx);
   const ref = useRef<HTMLButtonElement>(null);
   const was = useRef(false);
@@ -27,7 +29,7 @@ export function TerminalFab() {
       // Warm the lazy panel chunk before the click lands.
       onPointerEnter={() => import("./panel")}
       onFocus={() => import("./panel")}
-      aria-label="Open terminal mode"
+      aria-label={t.terminal.open}
       className="fixed right-5 bottom-5 z-40 grid size-[45px] place-items-center border border-fg bg-bg text-fg transition-colors md:right-[30px] md:bottom-[30px]"
     >
       <TerminalIcon size={30} strokeWidth={1.5} aria-hidden />

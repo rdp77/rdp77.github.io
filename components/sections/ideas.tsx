@@ -5,6 +5,8 @@ import { Check, ChevronDown, ChevronUp, ExternalLink } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Captcha, useCaptchaOn } from "@/components/captcha";
 import { btnPrimary, btnSecondary, EmptyState, field } from "@/components/ui/primitives";
+import type { Dict } from "@/lib/i18n/dict";
+import { fill } from "@/lib/i18n/format";
 
 type Idea = { id: string; text: string; name: string; up: number; down: number; url?: string };
 type Board = { open: Idea[]; covered: Idea[] };
@@ -14,16 +16,16 @@ const MAX = 280;
 // Zod is loaded on demand so it stays out of the page bundle.
 const loadValidation = () => import("@/lib/validation");
 
-const SUBMIT_ERRORS: Record<string, string> = {
-  invalid: "Ideas need 10 to 280 characters.",
-  limit: "Too many ideas from you. Try again in an hour.",
-  full: "Inbox full, try again later.",
-  unavailable: "Ideas board is unavailable right now.",
-  captcha: "Please complete the verification.",
-};
+type Text = Readonly<{ t: Dict["creators"]["ideas"]; v: Dict["validation"] }>;
 const SITE_KEY = process.env.NEXT_PUBLIC_HCAPTCHA_SITE_KEY;
 
-function IdeaForm() {
+function IdeaForm({ t, v }: Text) {
+  // Error codes from /api/ideas.
+  const submitErrors: Record<string, string> = {
+    ...t.errors,
+    invalid: v.ideaText,
+    captcha: v.captcha,
+  };
   const [text, setText] = useState("");
   const [state, setState] = useState<"idle" | "loading" | "done">("idle");
   const [error, setError] = useState("");
@@ -51,11 +53,13 @@ function IdeaForm() {
     // Set before the first await, so a second Enter can't send the form twice.
     setState("loading");
     const validation = await loadValidation().catch(() => null);
-    if (!validation)
-      return reject("Could not send your idea. Check your connection and try again.");
+    if (!validation) return reject(t.errors.send);
     const check = validation.ideaSchema.safeParse({ text: body.text, name: body.name });
-    if (!check.success) return reject(check.error.issues[0]?.message ?? SUBMIT_ERRORS.invalid);
-    if (SITE_KEY && !captcha) return reject(SUBMIT_ERRORS.captcha);
+    if (!check.success) {
+      const code = check.error.issues[0]?.message as keyof typeof v;
+      return reject(v[code] ?? v.ideaText);
+    }
+    if (SITE_KEY && !captcha) return reject(v.captcha);
     const res = await fetch("/api/ideas", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -71,9 +75,7 @@ function IdeaForm() {
       return;
     }
     const code = (await res?.json().catch(() => null))?.error as string | undefined;
-    setError(
-      SUBMIT_ERRORS[code ?? ""] ?? "Could not send your idea. Check your connection and try again.",
-    );
+    setError(submitErrors[code ?? ""] ?? t.errors.send);
     setState("idle");
   }
 
@@ -90,7 +92,7 @@ function IdeaForm() {
     >
       <div>
         <label htmlFor="idea-text" className="mb-1.5 block text-sm font-medium">
-          Your idea
+          {t.label}
         </label>
         <textarea
           id="idea-text"
@@ -112,7 +114,7 @@ function IdeaForm() {
       </div>
       <div>
         <label htmlFor="idea-name" className="mb-1.5 block text-sm font-medium">
-          Name <span className="font-normal text-faint">(optional, shown publicly)</span>
+          {t.name} <span className="font-normal text-faint">{t.nameHint}</span>
         </label>
         <input
           id="idea-name"
@@ -147,15 +149,13 @@ function IdeaForm() {
           disabled={state === "loading"}
           className={`${btnPrimary} disabled:opacity-60`}
         >
-          {state === "loading" ? "Sending..." : "Send idea"}
+          {state === "loading" ? t.sending : t.send}
         </button>
         <p id="idea-err" role="status" aria-live="polite" className="text-sm">
           {error ? (
             <span className="text-bad-fg">{error}</span>
           ) : state === "done" ? (
-            <span className="text-ok-fg">
-              Thanks, your idea is in review. It shows up here once approved.
-            </span>
+            <span className="text-ok-fg">{t.done}</span>
           ) : null}
         </p>
       </div>
@@ -171,13 +171,20 @@ function Row({
   mine,
   busy,
   onVote,
-}: Readonly<{ idea: Idea; mine: Dir; busy: boolean; onVote: (d: Dir) => void }>) {
+  t,
+}: Readonly<{
+  idea: Idea;
+  mine: Dir;
+  busy: boolean;
+  onVote: (d: Dir) => void;
+  t: Text["t"];
+}>) {
   return (
     <li className="flex items-center gap-4 border-b border-line py-3 last:border-b-0">
       <div className="flex shrink-0 items-center gap-1">
         <button
           type="button"
-          aria-label="Upvote"
+          aria-label={t.up}
           aria-pressed={mine === 1}
           disabled={busy}
           onClick={() => onVote(mine === 1 ? 0 : 1)}
@@ -187,14 +194,14 @@ function Row({
         </button>
         <span
           className="w-8 text-center font-mono text-sm"
-          title={`${idea.up} up, ${idea.down} down`}
+          title={fill(t.votes, { up: idea.up, down: idea.down })}
         >
-          <span className="sr-only">Score </span>
+          <span className="sr-only">{t.score} </span>
           {idea.up - idea.down}
         </span>
         <button
           type="button"
-          aria-label="Downvote"
+          aria-label={t.down}
           aria-pressed={mine === -1}
           disabled={busy}
           onClick={() => onVote(mine === -1 ? 0 : -1)}
@@ -205,13 +212,13 @@ function Row({
       </div>
       <div className="min-w-0">
         <p className="break-words">{idea.text}</p>
-        {idea.name && <p className="text-xs text-faint">by {idea.name}</p>}
+        {idea.name && <p className="text-xs text-faint">{fill(t.by, { name: idea.name })}</p>}
       </div>
     </li>
   );
 }
 
-export function Ideas() {
+export function Ideas({ t, v }: Text) {
   const [board, setBoard] = useState<Board | "loading" | "error" | "unavailable">("loading");
   const [mine, setMine] = useState<Record<string, Dir>>({});
   const [busy, setBusy] = useState<string | null>(null);
@@ -276,24 +283,22 @@ export function Ideas() {
     const code = (await res?.json().catch(() => null))?.error as string | undefined;
     setVoteError(
       code === "iplimit"
-        ? "This idea already has the most votes we accept from your network."
+        ? t.voteErrors.network
         : res?.status === 429
-          ? "Too many votes. Wait a minute and try again."
+          ? t.voteErrors.limit
           : res?.status === 404 || res?.status === 409
-            ? "That idea is no longer open for votes."
-            : "Could not save your vote. Try again.",
+            ? t.voteErrors.closed
+            : t.voteErrors.save,
     );
   }
 
   return (
     <section id="ideas" aria-labelledby="ideas-title" className="mt-16 border-t border-line pt-12">
       <h2 id="ideas-title" className="text-2xl font-medium md:text-3xl">
-        What should I cover next?
+        {t.title}
       </h2>
-      <p className="mt-2 mb-8 max-w-xl text-muted">
-        Suggest a topic for a video or post. Ideas show up here after I review them.
-      </p>
-      <IdeaForm />
+      <p className="mt-2 mb-8 max-w-xl text-muted">{t.intro}</p>
+      <IdeaForm t={t} v={v} />
 
       <div className="mt-10" aria-live="polite" aria-busy={board === "loading"}>
         {board === "loading" ? (
@@ -303,16 +308,16 @@ export function Ideas() {
             ))}
           </ul>
         ) : board === "unavailable" ? (
-          <EmptyState>Ideas board is unavailable right now.</EmptyState>
+          <EmptyState>{t.errors.unavailable}</EmptyState>
         ) : board === "error" ? (
           <div className="flex flex-wrap items-center gap-3 border border-line p-4 text-sm">
-            <span>Could not load ideas.</span>
+            <span>{t.loadError}</span>
             <button
               type="button"
               onClick={load}
               className={btnSecondary}
             >
-              Try again
+              {t.retry}
             </button>
           </div>
         ) : (
@@ -333,15 +338,16 @@ export function Ideas() {
                       mine={mine[i.id] ?? 0}
                       busy={busy === i.id}
                       onVote={(d) => vote(i.id, d)}
+                      t={t}
                     />
                   ))}
               </ul>
             ) : (
-              <EmptyState>No ideas yet. Be the first.</EmptyState>
+              <EmptyState>{t.empty}</EmptyState>
             )}
             {board.covered.length > 0 && (
               <div className="mt-10">
-                <h3 className="mb-3 text-lg font-medium">Already covered</h3>
+                <h3 className="mb-3 text-lg font-medium">{t.coveredTitle}</h3>
                 <ul className="border-y border-line">
                   {board.covered.map((i) => (
                     <li
@@ -349,7 +355,7 @@ export function Ideas() {
                       className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line py-3 last:border-b-0"
                     >
                       <span className="inline-flex items-center gap-1 font-mono text-xs text-ok-fg">
-                        <Check className="size-4" aria-hidden /> Covered
+                        <Check className="size-4" aria-hidden /> {t.covered}
                       </span>
                       <span className="min-w-0 flex-1 break-words">{i.text}</span>
                       {i.url && (
@@ -359,8 +365,8 @@ export function Ideas() {
                           rel="noopener noreferrer"
                           className="inline-flex min-h-11 items-center gap-1 text-sm font-medium underline underline-offset-4"
                         >
-                          Watch <ExternalLink className="size-3.5" aria-hidden />
-                          <span className="sr-only">(opens in a new tab)</span>
+                          {t.watch} <ExternalLink className="size-3.5" aria-hidden />
+                          <span className="sr-only">{t.newTab}</span>
                         </a>
                       )}
                     </li>

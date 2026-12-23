@@ -3,7 +3,7 @@
 import { Tabs } from "radix-ui";
 import { TabList, TabTrigger } from "@/components/ui/tabs";
 import { ArrowDown, ChevronDown, Eye, Lightbulb, Play, ThumbsUp } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { m } from "motion/react";
 import { btnPrimary, btnSecondary, Section } from "@/components/ui/primitives";
 import { profile } from "@/lib/profile";
@@ -12,10 +12,22 @@ import type { Tt } from "@/lib/data/tiktok";
 import type { Ig } from "@/lib/data/instagram";
 import { SocialIcon } from "@/components/social-icon";
 import { Ideas } from "@/components/sections/ideas";
+import { useI18n } from "@/components/i18n-provider";
+import type { Dict } from "@/lib/i18n/dict";
+import { fill, intl } from "@/lib/i18n/format";
 
-const soon = (
-  <span className="rounded-sm bg-carbon px-2 py-0.5 font-mono text-xs text-white">Coming soon</span>
-);
+const Text = createContext<Dict["creators"] | null>(null);
+function useText() {
+  const t = useContext(Text);
+  if (!t) throw new Error("useText needs Creators");
+  return t;
+}
+const compact = {
+  en: new Intl.NumberFormat("en", { notation: "compact" }),
+  id: new Intl.NumberFormat("id", { notation: "compact" }),
+};
+const useNf = () => compact[useI18n().lang];
+
 const link = (l: string) => profile.socials.find((s) => s.label === l)?.href ?? "#";
 
 // Radix unmounts inactive tabs; keep successful responses so switching back doesn't refetch.
@@ -63,6 +75,7 @@ function Clamp({
   limit = 6,
   children,
 }: Readonly<{ count: number; limit?: 3 | 6; children: React.ReactNode }>) {
+  const t = useText();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   if (count <= limit) return <>{children}</>;
@@ -82,7 +95,7 @@ function Clamp({
             }}
             className={`${btnSecondary} w-full`}
           >
-            Show all {count}
+            {fill(t.showAll, { n: count })}
             <ChevronDown className="size-4" aria-hidden />
           </button>
         </div>
@@ -100,6 +113,7 @@ function Head({
   live?: boolean;
   avatar?: string | null;
 }>) {
+  const t = useText();
   return (
     <div className="flex flex-wrap items-center gap-3 border-b border-line p-4">
       {avatar ? (
@@ -112,18 +126,22 @@ function Head({
       <div className="min-w-0">
         <p className="font-medium">@{link(platform).split("/").pop()?.replace("@", "")}</p>
         <p className="text-xs text-faint">
-          {platform} · {live ? "latest" : "unavailable"}
+          {platform} · {live ? t.latest : t.unavailable}
         </p>
       </div>
       <span className="ml-auto flex items-center gap-3">
-        {!live && soon}
+        {!live && (
+          <span className="rounded-sm bg-carbon px-2 py-0.5 font-mono text-xs text-white">
+            {t.soon}
+          </span>
+        )}
         <a
           href={link(platform)}
           target="_blank"
           rel="noopener noreferrer"
           className={`${btnPrimary} min-h-11 text-sm`}
         >
-          Follow
+          {t.follow}
         </a>
       </span>
     </div>
@@ -132,6 +150,8 @@ function Head({
 
 // TikTok: vertical 9:16 cards from the Display API
 function TikTok() {
+  const t = useText();
+  const nf = useNf();
   const tt = useApi<Tt>("/api/tiktok", { videos: [] });
   const videos = tt?.videos ?? [];
   const stats = tt?.stats;
@@ -145,10 +165,10 @@ function TikTok() {
       >
         {(
           [
-            ["Videos", stats?.videos],
-            ["Followers", stats?.followers],
-            ["Following", stats?.following],
-            ["Likes", stats?.likes],
+            [t.videos, stats?.videos],
+            [t.followers, stats?.followers],
+            [t.following, stats?.following],
+            [t.likes, stats?.likes],
           ] as const
         ).map(([l, v]) => (
           <div key={l} className="p-3">
@@ -165,7 +185,7 @@ function TikTok() {
         <ul
           className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4"
           role="status"
-          aria-label="Loading videos"
+          aria-label={t.loadingVideos}
         >
           {Array.from({ length: 4 }, (_, i) => (
             <li key={i} className="aspect-[9/16] animate-pulse bg-tint" />
@@ -174,7 +194,7 @@ function TikTok() {
       ) : videos.length === 0 ? (
         // Tall enough that the ideas section below doesn't jump into view when the skeleton goes.
         <p className="flex min-h-96 items-center justify-center p-4 text-sm text-muted">
-          {live ? "No public videos yet." : "Videos unavailable right now."}
+          {live ? t.noPublicVideos : t.videosDown}
         </p>
       ) : (
         <Clamp count={videos.length}>
@@ -215,12 +235,14 @@ function TikTok() {
 }
 
 // YouTube: sub-tabs for All / Videos / Live / Shorts. Videos & live are 16:9, Shorts 9:16.
-const nf = new Intl.NumberFormat("en", { notation: "compact" });
 type YtVideo = Yt["videos"][number];
 const PLAY =
   "absolute top-1/2 left-1/2 size-9 -translate-x-1/2 -translate-y-1/2 text-white opacity-0 drop-shadow transition-opacity group-hover:opacity-100";
 
 function WideGrid({ items }: Readonly<{ items: YtVideo[] }>) {
+  const t = useText();
+  const nf = useNf();
+  const { lang } = useI18n();
   return (
     <Clamp count={items.length} limit={3}>
       <ul className="grid gap-5 p-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -248,7 +270,7 @@ function WideGrid({ items }: Readonly<{ items: YtVideo[] }>) {
               <p className="mt-1 flex items-center gap-3 text-xs text-faint">
                 <span className="inline-flex items-center gap-1">
                   <Eye size={12} />
-                  {nf.format(v.views)} views
+                  {fill(t.views, { n: nf.format(v.views) })}
                 </span>
                 {v.likes != null && (
                   <span className="inline-flex items-center gap-1">
@@ -257,7 +279,7 @@ function WideGrid({ items }: Readonly<{ items: YtVideo[] }>) {
                   </span>
                 )}
                 <time dateTime={v.published}>
-                  {new Date(v.published).toLocaleDateString("en", {
+                  {new Date(v.published).toLocaleDateString(intl[lang], {
                     timeZone: "UTC",
                     year: "numeric",
                     month: "short",
@@ -274,6 +296,7 @@ function WideGrid({ items }: Readonly<{ items: YtVideo[] }>) {
 }
 
 function ShortGrid({ items }: Readonly<{ items: YtVideo[] }>) {
+  const nf = useNf();
   return (
     <Clamp count={items.length}>
       <ul className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4">
@@ -307,33 +330,29 @@ function ShortGrid({ items }: Readonly<{ items: YtVideo[] }>) {
 }
 
 function YouTube() {
+  const t = useText();
   const yt = useApi<Yt>("/api/youtube", { videos: [], shorts: [], lives: [], avatar: null });
   const videos = yt?.videos ?? [];
   const shorts = yt?.shorts ?? [];
   const lives = yt?.lives ?? [];
   const live = videos.length + shorts.length + lives.length > 0;
   const kinds = [
-    { id: "videos", label: "Videos", items: videos, Grid: WideGrid },
-    { id: "live", label: "Live", items: lives, Grid: WideGrid },
-    { id: "shorts", label: "Shorts", items: shorts, Grid: ShortGrid },
-  ];
-  const empty = (label: string) => (
-    <p className="p-4 text-sm text-muted">No {label.toLowerCase()} yet.</p>
-  );
+    { id: "videos", label: t.videos, items: videos, Grid: WideGrid },
+    { id: "live", label: t.live, items: lives, Grid: WideGrid },
+    { id: "shorts", label: t.shorts, items: shorts, Grid: ShortGrid },
+  ] as const;
   return (
     <div className="border border-line">
       <Head platform="YouTube" live={live} avatar={yt?.avatar} />
       {!live ? (
-        <p className="p-4 text-sm text-muted">
-          {yt ? "Videos unavailable right now." : "Loading videos…"}
-        </p>
+        <p className="p-4 text-sm text-muted">{yt ? t.videosDown : `${t.loadingVideos}…`}</p>
       ) : (
         <Tabs.Root defaultValue="all">
           <Tabs.List
-            aria-label="YouTube content type"
+            aria-label={t.ytTypes}
             className="flex flex-wrap gap-2 border-b border-line p-4"
           >
-            {[{ id: "all", label: "All", items: [...videos, ...lives, ...shorts] }, ...kinds].map(
+            {[{ id: "all", label: t.all, items: [...videos, ...lives, ...shorts] }, ...kinds].map(
               (k) => (
                 <Tabs.Trigger
                   key={k.id}
@@ -355,9 +374,13 @@ function YouTube() {
                 </section>
               ))}
           </Tabs.Content>
-          {kinds.map(({ id, label, items, Grid }) => (
+          {kinds.map(({ id, items, Grid }) => (
             <Tabs.Content key={id} value={id} tabIndex={-1} className="outline-none">
-              {items.length > 0 ? <Grid items={items} /> : empty(label)}
+              {items.length > 0 ? (
+                <Grid items={items} />
+              ) : (
+                <p className="p-4 text-sm text-muted">{t.none[id]}</p>
+              )}
             </Tabs.Content>
           ))}
         </Tabs.Root>
@@ -368,6 +391,8 @@ function YouTube() {
 
 // Instagram: live profile stats + 4:5 grid (current IG profile grid ratio)
 function Instagram() {
+  const t = useText();
+  const nf = useNf();
   const ig = useApi<Ig>("/api/instagram", { posts: [], avatar: null, stats: null });
   const { posts, avatar, stats } = ig ?? { posts: [], avatar: null, stats: null };
   // stats is non-null only when INSTAGRAM_ACCESS_TOKEN is set and the API answered.
@@ -378,9 +403,9 @@ function Instagram() {
       <div className="grid grid-cols-3 border-b border-line text-center text-sm" aria-busy={!ig}>
         {(
           [
-            ["Posts", stats?.posts],
-            ["Followers", stats?.followers],
-            ["Following", stats?.following],
+            [t.posts, stats?.posts],
+            [t.followers, stats?.followers],
+            [t.following, stats?.following],
           ] as const
         ).map(([l, v]) => (
           <div key={l} className="p-3">
@@ -397,16 +422,14 @@ function Instagram() {
         <ul
           className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4"
           role="status"
-          aria-label="Loading posts"
+          aria-label={t.loadingPosts}
         >
           {Array.from({ length: 4 }, (_, i) => (
             <li key={i} className="aspect-[4/5] animate-pulse bg-tint" />
           ))}
         </ul>
       ) : posts.length === 0 ? (
-        <p className="p-4 text-sm text-muted">
-          {live ? "No posts yet." : "Posts unavailable right now."}
-        </p>
+        <p className="p-4 text-sm text-muted">{live ? t.noPosts : t.postsDown}</p>
       ) : (
         <Clamp count={posts.length}>
           <ul className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4">
@@ -445,45 +468,45 @@ function Instagram() {
 }
 
 // Replace a tab's `content` with a real embed later; nothing else changes.
-export function Creators() {
+export function Creators({ t, v }: Readonly<{ t: Dict["creators"]; v: Dict["validation"] }>) {
   const tabs = [
     { id: "tiktok", label: "TikTok", content: <TikTok /> },
     { id: "youtube", label: "YouTube", content: <YouTube /> },
     { id: "instagram", label: "Instagram", content: <Instagram /> },
   ];
   return (
-    <Section h1 id="creators" title="Content & community">
-      <div className="-mt-6 mb-8 flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="max-w-xl text-muted">
-          YouTube, TikTok and Instagram show my latest content live.
-        </p>
-        <a href="#ideas" className={`${btnSecondary} shrink-0 whitespace-nowrap`}>
-          <Lightbulb className="size-4" aria-hidden />
-          Suggest a topic
-          <ArrowDown className="size-4" aria-hidden />
-        </a>
-      </div>
-      <Tabs.Root defaultValue="tiktok">
-        <TabList label="Platforms">
-          {tabs.map((t) => (
-            <TabTrigger key={t.id} value={t.id}>
-              {t.label}
-            </TabTrigger>
+    <Text value={t}>
+      <Section h1 id="creators" title={t.title}>
+        <div className="-mt-6 mb-8 flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="max-w-xl text-muted">{t.intro}</p>
+          <a href="#ideas" className={`${btnSecondary} shrink-0 whitespace-nowrap`}>
+            <Lightbulb className="size-4" aria-hidden />
+            {t.suggest}
+            <ArrowDown className="size-4" aria-hidden />
+          </a>
+        </div>
+        <Tabs.Root defaultValue="tiktok">
+          <TabList label={t.platforms}>
+            {tabs.map((tab) => (
+              <TabTrigger key={tab.id} value={tab.id}>
+                {tab.label}
+              </TabTrigger>
+            ))}
+          </TabList>
+          {tabs.map((tab) => (
+            <Tabs.Content key={tab.id} value={tab.id} tabIndex={-1} className="pt-6 outline-none">
+              <m.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+              >
+                {tab.content}
+              </m.div>
+            </Tabs.Content>
           ))}
-        </TabList>
-        {tabs.map((t) => (
-          <Tabs.Content key={t.id} value={t.id} tabIndex={-1} className="pt-6 outline-none">
-            <m.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-            >
-              {t.content}
-            </m.div>
-          </Tabs.Content>
-        ))}
-      </Tabs.Root>
-      <Ideas />
-    </Section>
+        </Tabs.Root>
+        <Ideas t={t.ideas} v={v} />
+      </Section>
+    </Text>
   );
 }

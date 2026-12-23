@@ -1,5 +1,13 @@
-import { profile, story, skills, experience, education } from "@/lib/profile";
-import { projects } from "@/lib/projects";
+import { useI18n } from "@/components/i18n-provider";
+import { content } from "@/lib/i18n/content";
+import { fill, localDate } from "@/lib/i18n/format";
+import { profile, skills } from "@/lib/profile";
+
+// Loaded with the panel, so both languages of this prose stay out of the page bundle.
+function useContent() {
+  const { lang, t } = useI18n();
+  return { lang, t: t.terminal, ...content(lang) };
+}
 
 // Palette copied from brainless.swerdlow.dev (Claude Code suite).
 export const C = {
@@ -65,64 +73,76 @@ const Link = ({ href }: { href: string }) => (
   </a>
 );
 
-export const About = () => (
-  <Tool name="Read" arg="about" note={`${profile.name} · ${profile.role}`}>
-    {story.map((p, i) => (
-      <p key={i}>{p}</p>
-    ))}
-  </Tool>
-);
+export function About() {
+  const { story } = useContent();
+  return (
+    <Tool name="Read" arg="about" note={`${profile.name} · ${profile.role}`}>
+      {story.map((p, i) => (
+        <p key={i}>{p}</p>
+      ))}
+    </Tool>
+  );
+}
 
-export const Projects = () => (
-  <Tool name="Read" arg="projects" note={`Read ${projects.length} projects`}>
-    {projects.map((p) => (
-      <div key={p.name}>
-        <span className="font-semibold">{p.name}</span>{" "}
-        <span style={{ color: C.dim }}>[{p.category.join(", ")}]</span>
-        <div style={{ color: C.sub }}>{p.description}</div>
-      </div>
-    ))}
-  </Tool>
-);
+export function Projects() {
+  const { projects, t } = useContent();
+  return (
+    <Tool name="Read" arg="projects" note={fill(t.readProjects, { n: projects.length })}>
+      {projects.map((p) => (
+        <div key={p.name}>
+          <span className="font-semibold">{p.name}</span>{" "}
+          <span style={{ color: C.dim }}>[{p.category.join(", ")}]</span>
+          <div style={{ color: C.sub }}>{p.description}</div>
+        </div>
+      ))}
+    </Tool>
+  );
+}
 
-export const Experience = () => (
-  <Tool
-    name="Read"
-    arg="experience"
-    note={`${experience.length} roles · ${education.length} schools`}
-  >
-    {experience.map((e) => (
-      <div key={e.company + e.duration}>
-        <span className="font-semibold">{e.position}</span>{" "}
-        <span style={{ color: C.dim }}>
-          @ {e.company} · {e.duration}
-        </span>
-        <div style={{ color: C.sub }}>{e.description}</div>
+export function Experience() {
+  const { experience, education, lang, t } = useContent();
+  return (
+    <Tool
+      name="Read"
+      arg="experience"
+      note={fill(t.readExperience, { roles: experience.length, schools: education.length })}
+    >
+      {experience.map((e) => (
+        <div key={e.company + e.duration}>
+          <span className="font-semibold">{e.position}</span>{" "}
+          <span style={{ color: C.dim }}>
+            @ {e.company} · {localDate(e.duration, lang)}
+          </span>
+          <div style={{ color: C.sub }}>{e.description}</div>
+        </div>
+      ))}
+      <div className="pt-1 font-semibold" style={{ color: C.accent }}>
+        {t.education}
       </div>
-    ))}
-    <div className="pt-1 font-semibold" style={{ color: C.accent }}>
-      Education
-    </div>
-    {education.map((e) => (
-      <div key={e.school}>
-        {e.school}{" "}
-        <span style={{ color: C.dim }}>
-          · {e.degree} · {e.duration}
-        </span>
-      </div>
-    ))}
-  </Tool>
-);
+      {education.map((e) => (
+        <div key={e.school}>
+          {e.school}{" "}
+          <span style={{ color: C.dim }}>
+            · {e.degree} · {localDate(e.duration, lang)}
+          </span>
+        </div>
+      ))}
+    </Tool>
+  );
+}
 
-export const Skills = () => (
-  <Tool name="Read" arg="skills" note={`${Object.keys(skills).length} groups`}>
-    {Object.entries(skills).map(([g, items]) => (
-      <Row key={g} k={g.toLowerCase()}>
-        {items.map((s) => s.name).join(", ")}
-      </Row>
-    ))}
-  </Tool>
-);
+export function Skills() {
+  const { t } = useContent();
+  return (
+    <Tool name="Read" arg="skills" note={fill(t.readSkills, { n: Object.keys(skills).length })}>
+      {Object.entries(skills).map(([g, items]) => (
+        <Row key={g} k={g.toLowerCase()}>
+          {items.map((s) => s.name).join(", ")}
+        </Row>
+      ))}
+    </Tool>
+  );
+}
 
 export const Creators = () => (
   <Tool name="Read" arg="creators" note="YouTube · TikTok · Instagram">
@@ -136,12 +156,15 @@ export const Creators = () => (
   </Tool>
 );
 
-export const Contact = () => (
-  <Tool name="Read" arg="contact" note={profile.email || "use the contact form"}>
-    {profile.socials.map((s) => (
-      <Row key={s.label} k={s.label.toLowerCase()}>
-        <Link href={s.href} />
-      </Row>
-    ))}
-  </Tool>
-);
+export function Contact() {
+  const { t } = useContent();
+  return (
+    <Tool name="Read" arg="contact" note={profile.email || t.useForm}>
+      {profile.socials.map((s) => (
+        <Row key={s.label} k={s.label.toLowerCase()}>
+          <Link href={s.href} />
+        </Row>
+      ))}
+    </Tool>
+  );
+}

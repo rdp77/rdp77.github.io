@@ -2,17 +2,20 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import { profile } from "@/lib/profile";
+import { useI18n } from "@/components/i18n-provider";
+import type { Dict } from "@/lib/i18n/dict";
+import { fill } from "@/lib/i18n/format";
 import { RoleSwap } from "@/components/ui/role-swap";
 import { commands, findCommand } from "./commands";
 import { C, Tool } from "./blocks";
 
 type Entry = { id: number; input: string; node: ReactNode | null };
 
-const VERBS = ["Thinking", "Pondering", "Cooking", "Mulling", "Noodling"];
 const THINK_MS = 1400;
 
 // Mirrors brainless claude-thinking: pulsing glyph, shimmering verb, elapsed + interrupt hint.
 function Thinking() {
+  const text = useI18n().t.terminal;
   const [t, setT] = useState(0);
   useEffect(() => {
     const i = setInterval(() => setT((n) => n + 1), 200);
@@ -24,8 +27,8 @@ function Thinking() {
       <span aria-hidden className="inline-block w-[1ch]" style={{ color: C.accent }}>
         {["·", "✢", "✳", "✶", "✻", "✽"][t % 6]}
       </span>
-      <span className="cw-verb">{VERBS[Math.floor(t / 10) % VERBS.length]}…</span>
-      <span style={{ color: "#7d7d7d" }}>({Math.floor(t / 5)}s · esc to interrupt)</span>
+      <span className="cw-verb">{text.verbs[Math.floor(t / 10) % text.verbs.length]}…</span>
+      <span style={{ color: "#7d7d7d" }}>{fill(text.interrupt, { s: Math.floor(t / 5) })}</span>
     </div>
   );
 }
@@ -41,7 +44,7 @@ const Mascot = () => (
   />
 );
 
-const Header = () => (
+const Header = ({ t }: { t: Dict["global"]["terminal"] }) => (
   <fieldset
     className="min-w-0 rounded-[6px] border px-3 pt-1 pb-3.5 sm:px-4"
     style={{ borderColor: C.accent }}
@@ -51,7 +54,7 @@ const Header = () => (
     </legend>
     <div className="grid min-w-0 gap-4 sm:grid-cols-[minmax(0,1fr)_1px_minmax(0,1.1fr)]">
       <div className="flex min-w-0 flex-col items-center gap-2 py-1 text-center">
-        <div className="font-semibold">Welcome, visitor!</div>
+        <div className="font-semibold">{t.welcome}</div>
         <Mascot />
         <div className="min-w-0 space-y-0.5 break-words" style={{ color: C.dim }}>
           <div>{profile.name}</div>
@@ -64,15 +67,15 @@ const Header = () => (
       <div aria-hidden className="hidden sm:block" style={{ background: `${C.accent}55` }} />
       <div className="min-w-0 space-y-1">
         <div className="font-semibold" style={{ color: C.accent }}>
-          Tips for getting started
+          {t.tips}
         </div>
-        <div className="truncate">Type / to browse commands</div>
-        <div className="truncate">Try /about, or just ask about me</div>
+        <div className="truncate">{t.tipBrowse}</div>
+        <div className="truncate">{t.tipAsk}</div>
         <div className="my-1.5 h-px" style={{ background: C.accent }} />
         <div className="font-semibold" style={{ color: C.accent }}>
-          Leaving?
+          {t.leaving}
         </div>
-        <div className="truncate">/gui or Esc returns to the website</div>
+        <div className="truncate">{t.tipExit}</div>
       </div>
     </div>
   </fieldset>
@@ -86,6 +89,7 @@ export default function TerminalPanel({
   open: boolean;
   setOpen: (v: boolean) => void;
 }) {
+  const t = useI18n().t.terminal;
   const [history, setHistory] = useState<Entry[]>([]);
   const [value, setValue] = useState("");
   const [sel, setSel] = useState(0);
@@ -136,7 +140,7 @@ export default function TerminalPanel({
     const { id: eid, timer, abort } = pending.current;
     clearTimeout(timer);
     abort?.abort();
-    finish(eid, <Tool bad name="Run" arg="interrupted" note="interrupted by user" />);
+    finish(eid, <Tool bad name="Run" arg="interrupted" note={t.interrupted} />);
     return true;
   };
   const close = () => {
@@ -175,13 +179,13 @@ export default function TerminalPanel({
     let node: ReactNode;
     if (cmd?.name === "help") {
       node = (
-        <Tool name="Help" arg="commands" note={`${commands.length} available`}>
+        <Tool name="Help" arg="commands" note={fill(t.available, { n: commands.length })}>
           {commands.map((c) => (
             <div key={c.name} className="flex">
               <span className="inline-block w-[14ch] shrink-0" style={{ color: C.arg }}>
                 /{c.name}
               </span>
-              <span style={{ color: C.dim }}>{c.hint}</span>
+              <span style={{ color: C.dim }}>{t.hints[c.name]}</span>
             </div>
           ))}
         </Tool>
@@ -189,7 +193,7 @@ export default function TerminalPanel({
     } else if (cmd) {
       node = <cmd.Block />;
     } else if (text.startsWith("/")) {
-      node = <Tool bad name="Run" arg={text} note="command not found · type /help" />;
+      node = <Tool bad name="Run" arg={text} note={t.notFound} />;
     } else {
       const eid = ++id.current;
       const abort = new AbortController();
@@ -202,12 +206,13 @@ export default function TerminalPanel({
         signal: abort.signal,
       })
         .then((r) => r.json())
-        .then((d: { answer?: string }) =>
-          finish(eid, <Tool name="Ask" arg={text.slice(0, 40)} note={d.answer ?? "no answer"} />),
-        )
+        .then((d: { answer?: string; code?: keyof typeof t.chat }) => {
+          const note = (d.code && t.chat[d.code]) || d.answer || t.noAnswer;
+          finish(eid, <Tool name="Ask" arg={text.slice(0, 40)} note={note} />);
+        })
         .catch((e) => {
           if (e?.name !== "AbortError")
-            finish(eid, <Tool bad name="Ask" arg={text.slice(0, 40)} note="AI unavailable" />);
+            finish(eid, <Tool bad name="Ask" arg={text.slice(0, 40)} note={t.aiDown} />);
         });
       return;
     }
@@ -248,12 +253,12 @@ export default function TerminalPanel({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Terminal mode"
+      aria-label={t.mode}
       className={`fixed inset-0 z-[60] flex flex-col font-mono bg-[#1a1a1a] text-[13px] leading-[1.6] text-[#c0caf5]`}
     >
       <div className="flex-1 overflow-y-auto px-4 py-5">
         <div className="mx-auto max-w-4xl space-y-3">
-          <Header />
+          <Header t={t} />
           {history.map((h) => (
             <div key={h.id} className="space-y-3 pt-1">
               <div className="flex w-full min-w-0 items-baseline bg-[#3a3a3a]">
@@ -272,7 +277,7 @@ export default function TerminalPanel({
       <div className="px-4 pb-3">
         <div className="mx-auto max-w-4xl">
           {matches.length > 0 && (
-            <div role="listbox" aria-label="Slash commands" className="mb-2 space-y-0.5">
+            <div role="listbox" aria-label={t.slash} className="mb-2 space-y-0.5">
               {matches.map((c, i) => (
                 <div
                   key={c.name}
@@ -287,14 +292,14 @@ export default function TerminalPanel({
                   style={{ color: i === sel ? "#afd7ff" : C.dim }}
                 >
                   <span className="inline-block w-[16ch]">/{c.name}</span>
-                  {c.hint}
+                  {t.hints[c.name]}
                 </div>
               ))}
             </div>
           )}
           <div className="flex justify-end px-1 pb-1 text-[12px]" style={{ color: C.dim }}>
             <span className="min-w-0 text-right break-words">
-              <span aria-hidden>◉</span> design inspired by Claude Code
+              <span aria-hidden>◉</span> {t.credit}
             </span>
           </div>
           <div
@@ -310,7 +315,7 @@ export default function TerminalPanel({
                 setSel(0);
               }}
               onKeyDown={onKey}
-              aria-label="Prompt"
+              aria-label={t.prompt}
               autoComplete="off"
               spellCheck={false}
               className="min-w-0 flex-1 bg-transparent py-0.5 pl-[1ch] outline-none"
@@ -326,9 +331,10 @@ export default function TerminalPanel({
           </div>
           <div className="mt-1.5 px-1 text-[12px] break-words">
             <span style={{ color: "#ffd700" }}>
-              <span aria-hidden>⏵⏵ </span>terminal mode on
+              <span aria-hidden>⏵⏵ </span>
+              {t.on}
             </span>
-            <span style={{ color: C.dim }}> (/gui or esc to exit)</span>
+            <span style={{ color: C.dim }}> {t.exit}</span>
           </div>
         </div>
       </div>
