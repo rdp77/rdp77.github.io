@@ -3,7 +3,7 @@
 import type HCaptcha from "@hcaptcha/react-hcaptcha";
 import { Check, ChevronDown, ChevronUp, ExternalLink } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Captcha } from "@/components/captcha";
+import { Captcha, useCaptchaOn } from "@/components/captcha";
 import { btnPrimary, btnSecondary, EmptyState, field } from "@/components/ui/primitives";
 
 type Idea = { id: string; text: string; name: string; up: number; down: number; url?: string };
@@ -28,13 +28,13 @@ function IdeaForm() {
   const [state, setState] = useState<"idle" | "loading" | "done">("idle");
   const [error, setError] = useState("");
   const [captcha, setCaptcha] = useState("");
-  // hCaptcha is heavy: load it when the visitor starts on the form, not on page load.
-  const [captchaOn, setCaptchaOn] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  const [captchaOn, turnCaptchaOn] = useCaptchaOn(formRef);
   const captchaRef = useRef<HCaptcha>(null);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setCaptchaOn(true);
+    turnCaptchaOn();
     const form = e.currentTarget;
     const fd = new FormData(form);
     const body = {
@@ -79,9 +79,10 @@ function IdeaForm() {
 
   return (
     <form
+      ref={formRef}
       onSubmit={onSubmit}
       onFocus={() => {
-        setCaptchaOn(true);
+        turnCaptchaOn();
         loadValidation().catch(() => {});
       }}
       noValidate

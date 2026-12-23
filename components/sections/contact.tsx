@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import type HCaptcha from "@hcaptcha/react-hcaptcha";
-import { Captcha } from "@/components/captcha";
+import { Captcha, useCaptchaOn } from "@/components/captcha";
 import { Section, btnPrimary, field } from "@/components/ui/primitives";
 import { ContactAside } from "@/components/contact-aside";
 import { loadValidation, submitContact, validateContact, type ContactErrors } from "@/lib/contact";
@@ -44,8 +44,8 @@ function TextField({ name, error }: { name: keyof typeof AUTOCOMPLETE; error?: s
 }
 
 export function Contact() {
-  // hCaptcha is about 1.6 MB: load it when the visitor starts on the form, not on page load.
-  const [captchaOn, setCaptchaOn] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  const [captchaOn, turnCaptchaOn] = useCaptchaOn(formRef);
   const [captchaFailed, setCaptchaFailed] = useState(false);
   const [state, setState] = useState<State>("idle");
   const [errors, setErrors] = useState<ContactErrors>({});
@@ -56,7 +56,7 @@ export function Contact() {
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setCaptchaOn(true);
+    turnCaptchaOn();
     const form = e.currentTarget;
     const fd = new FormData(form);
     setFailMsg("");
@@ -88,9 +88,10 @@ export function Contact() {
     <Section h1 id="contact" eyebrow="Contact" title="Let's talk">
       <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_380px]">
         <form
+          ref={formRef}
           onSubmit={onSubmit}
           onFocus={() => {
-            setCaptchaOn(true);
+            turnCaptchaOn();
             loadValidation().catch(() => {});
           }}
           noValidate
