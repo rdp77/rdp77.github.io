@@ -2,19 +2,23 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { projects } from "@/lib/projects";
+import type { Dict } from "@/lib/i18n/dict";
+import { fill } from "@/lib/i18n/format";
+import type { Project } from "@/lib/projects";
 import { Section, Badge, TechIcon } from "@/components/ui/primitives";
 import { HoverLift } from "@/components/ui/motion";
 
 const order = ["Web App", "Website", "Mobile", "Desktop", "Networking"];
-const categories = ["All", ...order.filter((c) => projects.some((p) => p.category.includes(c)))];
 
-export function Projects() {
+export function Projects({ projects, t }: Readonly<{ projects: Project[]; t: Dict["projects"] }>) {
+  const categories = ["All", ...order.filter((c) => projects.some((p) => p.category.includes(c)))];
+  // Filtering uses the stored category; only the label is translated.
+  const label = (c: string) => t.categories[c as keyof typeof t.categories] ?? c;
   const [active, setActive] = useState("All");
   const list = active === "All" ? projects : projects.filter((p) => p.category.includes(active));
   return (
-    <Section h1 id="projects" title="Things I've built">
-      <fieldset aria-label="Filter by category" className="mb-8 flex min-w-0 flex-wrap gap-2">
+    <Section h1 id="projects" title={t.title}>
+      <fieldset aria-label={t.filter} className="mb-8 flex min-w-0 flex-wrap gap-2">
         {categories.map((c) => (
           <button
             key={c}
@@ -23,7 +27,7 @@ export function Projects() {
             onClick={() => setActive(c)}
             className={`border px-3 py-1.5 text-sm font-medium transition-colors ${active === c ? "border-fg bg-inverse-bg text-inverse-fg" : "border-line text-muted hover:text-fg"}`}
           >
-            {c}
+            {label(c)}
           </button>
         ))}
       </fieldset>
@@ -35,7 +39,7 @@ export function Projects() {
                 <div className="relative aspect-video bg-tint">
                   <Image
                     src={p.image}
-                    alt={`${p.name} thumbnail`}
+                    alt={fill(t.thumb, { name: p.name })}
                     fill
                     loading={i === 0 ? "eager" : "lazy"}
                     fetchPriority={i === 0 ? "high" : "auto"}
@@ -48,15 +52,12 @@ export function Projects() {
                     <h2 className="text-lg font-medium">{p.name}</h2>
                     <span className="flex flex-wrap justify-end gap-1">
                       {p.category.map((c) => (
-                        <Badge key={c}>{c}</Badge>
+                        <Badge key={c}>{label(c)}</Badge>
                       ))}
                     </span>
                   </div>
                   <p className="mt-2 flex-1 text-sm text-muted">{p.description}</p>
-                  <ul
-                    className="mt-4 flex flex-wrap gap-3 text-muted"
-                    aria-label="Technology stack"
-                  >
+                  <ul className="mt-4 flex flex-wrap gap-3 text-muted" aria-label={t.stack}>
                     {p.stack.map((s) => (
                       <li key={s}>
                         <TechIcon icon={s} />

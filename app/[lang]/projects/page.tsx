@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { JsonLd, breadcrumb, pageMeta, projectsList } from "@/lib/seo";
+import { content } from "@/lib/i18n/content";
+import { getDict, getLang } from "@/lib/i18n/server";
 import { Projects } from "@/components/sections/projects";
 
 export const metadata: Metadata = pageMeta(
@@ -8,12 +10,13 @@ export const metadata: Metadata = pageMeta(
   "/projects",
 );
 
-export default function Page() {
+export default async function Page() {
+  const [lang, dict] = await Promise.all([getLang(), getDict()]);
   return (
     <>
       <JsonLd data={breadcrumb(["Projects", "/projects"])} />
       <JsonLd data={projectsList} />
-      <Projects />
+      <Projects projects={content(lang).projects} t={dict.projects} />
     </>
   );
 }
