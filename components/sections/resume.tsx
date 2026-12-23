@@ -1,12 +1,16 @@
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { btnSecondary } from "@/components/ui/primitives";
-import { getResumeEmbed } from "@/lib/data/resume";
+import { getResume } from "@/lib/data/resume";
+import { langPath } from "@/lib/i18n/config";
+import { fill } from "@/lib/i18n/format";
+import { getDict, getLang } from "@/lib/i18n/server";
 import { profile, resumes, type ResumeVersion } from "@/lib/profile";
 
 export async function Resume({ version }: Readonly<{ version: ResumeVersion }>) {
-  const { label, source } = resumes[version];
-  const embed = await getResumeEmbed(source);
+  const [lang, dict] = await Promise.all([getLang(), getDict()]);
+  const t = dict.resume;
+  const { embed, source, fallback } = await getResume(version, lang);
   return (
     // Fills the screen below the sticky nav (3.5rem / 4rem plus its 1px border).
     <section
@@ -15,17 +19,17 @@ export async function Resume({ version }: Readonly<{ version: ResumeVersion }>) 
     >
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3 px-6 py-3">
         <h1 id="resume-title" className="h2 text-2xl">
-          Resume
+          {t.title}
         </h1>
-        <nav aria-label="Resume version" className="flex border-b border-line">
-          {Object.entries(resumes).map(([key, r]) => (
+        <nav aria-label={t.versions} className="flex border-b border-line">
+          {(["designed", "ats"] as const).map((key) => (
             <Link
               key={key}
-              href={r.href}
+              href={langPath(lang, resumes[key].href)}
               aria-current={key === version ? "page" : undefined}
               className="-mb-px flex min-h-11 items-center border-b-2 border-transparent px-4 text-sm font-medium text-muted hover:text-fg focus-visible:outline-2 focus-visible:-outline-offset-2 aria-[current=page]:border-violet aria-[current=page]:text-fg"
             >
-              {r.label}
+              {t[key]}
             </Link>
           ))}
         </nav>
@@ -36,25 +40,30 @@ export async function Resume({ version }: Readonly<{ version: ResumeVersion }>) 
           className={`${btnSecondary} max-sm:w-full sm:ml-auto`}
         >
           <ExternalLink size={16} aria-hidden />
-          Open in new tab
+          {t.open}
         </a>
       </div>
+      {fallback && embed && (
+        <p role="status" className="px-6 pb-3 text-sm text-muted">
+          {t.fallback}
+        </p>
+      )}
       {embed ? (
         <div className="relative min-h-0 flex-1 border-t border-line">
           <p className="absolute inset-x-0 top-1/2 px-6 text-center text-sm text-muted">
-            Loading resume. If it stays blank, open it in a new tab.
+            {t.loading}
           </p>
           <iframe
             key={embed}
             src={embed}
-            title={`Resume of ${profile.name}, ${label}`}
+            title={fill(t.frame, { name: profile.name, version: t[version] })}
             className="relative size-full"
             allowFullScreen
           />
         </div>
       ) : (
         <p role="status" className="mx-6 border border-dashed border-line p-6 text-sm text-muted">
-          The preview could not load. Use the “Open in new tab” button above to read the resume.
+          {t.failed}
         </p>
       )}
     </section>

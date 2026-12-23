@@ -3,16 +3,17 @@ export const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://rdp77.github
 export const siteHost = new URL(siteUrl).host;
 
 // `source` shortlinks never change; repoint them at a new Drive file to update the resume.
+// `sourceId` is the Indonesian file; until it points at Drive, /id/resume shows the English one.
 export const resumes = {
   designed: {
-    label: "Designed version",
     href: "/resume",
     source: "https://link.wreative.com/ravi",
+    sourceId: "https://link.wreative.com/ravi-id",
   },
   ats: {
-    label: "ATS version",
     href: "/resume/ats",
     source: "https://link.wreative.com/ravi-ats",
+    sourceId: "https://link.wreative.com/ravi-ats-id",
   },
 };
 export type ResumeVersion = keyof typeof resumes;
