@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 const names = { en: "EN, English", id: "ID, Bahasa Indonesia" };
 
 // Plain links to the same page in the other language. The URL is the only place the choice lives.
-export function LangSwitcher() {
+export function LangSwitcher({ onNavigate }: Readonly<{ onNavigate: () => void }>) {
   const { lang, t } = useI18n();
   // Rewrites make this "/en/about" on the server and "/about" in the browser; stripped, they match.
   const path = stripLang(usePathname());
@@ -26,6 +26,7 @@ export function LangSwitcher() {
           <Link
             href={langPath(l, path)}
             hrefLang={l}
+            onClick={onNavigate}
             lang={l}
             aria-label={names[l]}
             aria-current={l === lang ? "true" : undefined}

@@ -124,7 +124,7 @@ export async function About() {
               </h2>
               <Timeline
                 items={education.map((e) => ({
-                  title: t.degrees[e.degree as keyof typeof t.degrees] ?? e.degree,
+                  title: e.degree,
                   sub: e.school,
                   when: localDate(e.duration, lang),
                   body: e.description,

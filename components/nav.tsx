@@ -86,7 +86,8 @@ export function Nav() {
           })}
         </nav>
         <div className="flex items-center gap-1">
-          <LangSwitcher />
+          {/* Next keeps the old page for Back, so close the menu or it comes back open. */}
+          <LangSwitcher onNavigate={() => setOpen(false)} />
           <button
             type="button"
             aria-expanded={open}

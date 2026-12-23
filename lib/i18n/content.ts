@@ -14,6 +14,7 @@ const id: typeof en = {
   })),
   education: education.map((e) => ({
     ...e,
+    degree: contentId.degrees[e.degree] ?? e.degree,
     description: contentId.education[e.school] ?? e.description,
   })),
   projects: projects.map((p) => ({
@@ -22,5 +23,5 @@ const id: typeof en = {
   })),
 };
 
-/** Profile and project prose in one language. Names, titles and categories stay as they are. */
+/** Profile and project prose in one language. Names, job titles and categories stay as they are. */
 export const content = (lang: Lang) => (lang === "id" ? id : en);

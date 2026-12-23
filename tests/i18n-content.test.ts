@@ -27,3 +27,8 @@ it("localDate translates month names and Present", () => {
   expect(localDate("Oct 2017", "id")).toBe("Okt 2017");
   expect(localDate("Oct 2017", "en")).toBe("Oct 2017");
 });
+
+it("translates school levels everywhere they are shown", () => {
+  expect(content("id").education.map((e) => e.degree)).toEqual(["Universitas", "SMK", "SMP", "SD"]);
+  expect(content("en").education).toEqual(education);
+});

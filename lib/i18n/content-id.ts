@@ -4,6 +4,7 @@ export const contentId: {
   story: string[];
   experience: Record<string, string>;
   education: Record<string, string>;
+  degrees: Record<string, string>;
   projects: Record<string, string>;
 } = {
   tagline:
@@ -35,6 +36,12 @@ export const contentId: {
     "SMP PGRI 1":
       "Menemukan serunya belajar dan menjelajah, dengan minat yang tumbuh pada teknologi.",
     "SDN Gading VII": "Belajar menjadi siswa yang aktif dan berani bertanya.",
+  },
+  degrees: {
+    University: "Universitas",
+    "Vocational High School": "SMK",
+    "Junior High School": "SMP",
+    "Elementary School": "SD",
   },
   projects: {
     "Dryas Library":

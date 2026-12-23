@@ -245,12 +245,6 @@ export const id: Dict = {
     achievements: "Pencapaian",
     awards: "Penghargaan",
     certifications: "Sertifikasi",
-    degrees: {
-      University: "Universitas",
-      "Vocational High School": "SMK",
-      "Junior High School": "SMP",
-      "Elementary School": "SD",
-    },
   },
   projects: {
     title: "Yang pernah kubuat",

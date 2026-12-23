@@ -245,12 +245,6 @@ export const en = {
     achievements: "Achievements",
     awards: "Awards",
     certifications: "Certifications",
-    degrees: {
-      University: "University",
-      "Vocational High School": "Vocational High School",
-      "Junior High School": "Junior High School",
-      "Elementary School": "Elementary School",
-    },
   },
   projects: {
     title: "Things I've built",
