@@ -8,7 +8,11 @@ import { sampleProfile } from "./samples/ai-usage";
 /** The parts of a public Tokscale profile this card uses. */
 export type Profile = {
   updatedAt: string;
-  contributions: { date: string; totals: { tokens: number; cost: number } }[];
+  contributions: {
+    date: string;
+    totals: { tokens: number; cost: number };
+    clients?: { client: string; tokens: Record<string, number> }[];
+  }[];
   modelUsage: { model: string; tokens: number; cost: number }[];
 };
 // Level -1 marks a slot after today.
@@ -28,9 +32,13 @@ export type AiUsage = {
   weeks: Day[][];
   groups: (Line & { models: Line[] })[];
   rest: Line | null;
+  activeDays: number;
+  longestStreak: number;
+  busiest: { date: string; tokens: number };
+  apps: { name: string; percent: number }[];
 };
 
-const TOP_MODELS = 10;
+const TOP_MODELS = 5;
 const WIB_MS = 7 * 3_600_000;
 // Model name prefix and public maker name.
 const MAKERS = [
@@ -48,6 +56,15 @@ const MAKERS = [
   ["hy3", "Tencent"],
   ["longcat", "Meituan"],
 ] as const;
+// Tokscale client id and app name. Any other app is counted as "other".
+const APPS: Record<string, string> = {
+  claude: "Claude Code",
+  codex: "Codex",
+  copilot: "GitHub Copilot",
+  cursor: "Cursor",
+  gemini: "Gemini CLI",
+  opencode: "OpenCode",
+};
 
 const add = (name: string, lines: Omit<Line, "name">[]): Line => ({
   name,
@@ -89,6 +106,38 @@ function buildWeeks(days: Profile["contributions"], now: Date): Day[][] {
   );
 }
 
+function buildActivity(days: Profile["contributions"]) {
+  const active = days
+    .filter((d) => d.totals.tokens > 0)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  let streak = 0;
+  let longestStreak = 0;
+  let previous = Number.NaN;
+  let busiest = { date: "", tokens: 0 };
+  for (const { date, totals } of active) {
+    const n = Date.parse(date) / MS_PER_DAY;
+    streak = n === previous + 1 ? streak + 1 : 1;
+    previous = n;
+    longestStreak = Math.max(longestStreak, streak);
+    if (totals.tokens > busiest.tokens) busiest = { date, tokens: totals.tokens };
+  }
+  return { since: active[0]?.date ?? "", activeDays: active.length, longestStreak, busiest };
+}
+
+function buildApps(days: Profile["contributions"]): AiUsage["apps"] {
+  const totals = new Map<string, number>();
+  for (const { client, tokens } of days.flatMap((d) => d.clients ?? [])) {
+    const name = APPS[client] ?? "other";
+    const sum = Object.values(tokens).reduce((a, b) => a + b, 0);
+    totals.set(name, (totals.get(name) ?? 0) + sum);
+  }
+  const all = [...totals.values()].reduce((a, b) => a + b, 0);
+  return [...totals]
+    .filter(([, n]) => n > 0)
+    .sort(([a, x], [b, y]) => Number(a === "other") - Number(b === "other") || y - x)
+    .map(([name, n]) => ({ name, percent: (n / all) * 100 }));
+}
+
 export function buildUsage(p: Profile, now: Date): AiUsage {
   const byName = new Map<string, Line & { maker: string }>();
   const others: Line[] = [];
@@ -115,9 +164,8 @@ export function buildUsage(p: Profile, now: Date): AiUsage {
   return {
     tokens: total.tokens,
     cost: total.cost ?? 0,
-    since: p.contributions
-      .filter((d) => d.totals.tokens > 0)
-      .reduce((first, d) => (first && first < d.date ? first : d.date), ""),
+    ...buildActivity(p.contributions),
+    apps: buildApps(p.contributions),
     updatedAt: p.updatedAt,
     weeks: buildWeeks(p.contributions, now),
     groups: groups.sort((a, b) => b.tokens - a.tokens),

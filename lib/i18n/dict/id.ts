@@ -187,6 +187,11 @@ export const id: Dict = {
       heatTokens: "Token per hari",
       heatCost: "Estimasi biaya per hari",
       rest: "Lainnya",
+      active: "Hari aktif",
+      streak: "Streak terpanjang",
+      days: "hari",
+      busiest: "Hari tersibuk (token)",
+      apps: "Token per aplikasi",
       updated: "Diperbarui {date}",
     },
     analytics: {

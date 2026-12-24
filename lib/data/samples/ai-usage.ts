@@ -13,7 +13,11 @@ export function sampleProfile(now: Date): Profile {
   const contributions = Array.from({ length: DAYS }, (_, i) => {
     const tokens = rnd() < 0.3 ? 0 : Math.round(rnd() * 20_000_000);
     const date = new Date(now.getTime() - (DAYS - 1 - i) * MS_PER_DAY).toISOString().slice(0, 10);
-    return { date, totals: { tokens, cost: tokens / 1_500_000 } };
+    const clients = [
+      { client: "claude", tokens: { input: tokens * 0.8 } },
+      { client: "codex", tokens: { input: tokens * 0.2 } },
+    ];
+    return { date, totals: { tokens, cost: tokens / 1_500_000 }, clients };
   });
   return {
     updatedAt: now.toISOString(),

@@ -187,6 +187,11 @@ export const en = {
       heatTokens: "Tokens per day",
       heatCost: "Estimated cost per day",
       rest: "Other",
+      active: "Active days",
+      streak: "Longest streak",
+      days: "days",
+      busiest: "Busiest day (tokens)",
+      apps: "Tokens by app",
       updated: "Updated {date}",
     },
     analytics: {

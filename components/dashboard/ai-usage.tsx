@@ -1,5 +1,5 @@
 import { getAiUsage, type Line } from "@/lib/data/ai-usage";
-import { Card } from "@/components/ui/primitives";
+import { Card, Stat } from "@/components/ui/primitives";
 import { Heatmap } from "@/components/ui/heatmap";
 import { Bar } from "@/components/ui/motion";
 import { profile } from "@/lib/profile";
@@ -26,6 +26,8 @@ export async function AiUsageCard() {
       maximumFractionDigits: digits,
     });
   };
+  const percent = (n: number) =>
+    (n / 100).toLocaleString(intl[lang], { style: "percent", maximumFractionDigits: 1 });
   const day = (iso: string) =>
     new Date(iso).toLocaleDateString(intl[lang], {
       timeZone: "UTC",
@@ -138,7 +140,32 @@ export async function AiUsageCard() {
       <p className="mb-4 text-sm text-muted">
         {fill(t.summary, { tokens: count(d.tokens), cost: usd(d.cost), date: day(d.since) })}
       </p>
+      <div className="mb-6 grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 sm:gap-x-6">
+        <Stat label={t.active}>{d.activeDays.toLocaleString(intl[lang])}</Stat>
+        <Stat label={t.streak}>
+          {d.longestStreak} <span className="font-mono text-xs text-muted">{t.days}</span>
+        </Stat>
+        <div className="max-sm:col-span-2">
+          <Stat label={t.busiest}>
+            {count(d.busiest.tokens)}{" "}
+            <span className="font-mono text-xs text-muted">· {day(d.busiest.date)}</span>
+          </Stat>
+        </div>
+      </div>
       <UsageTabs label={t.view} tabs={modes.map((id) => ({ id, name: t[id], panel: panel(id) }))} />
+      {d.apps.length > 0 && (
+        <div className="mt-6">
+          <p className="mb-2 text-xs text-faint">{t.apps}</p>
+          <ul className="flex flex-wrap gap-x-5 gap-y-1.5 text-sm">
+            {d.apps.map((a) => (
+              <li key={a.name}>
+                {a.name === "other" ? t.rest : a.name}{" "}
+                <span className="font-mono text-xs text-muted">{percent(a.percent)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <p className="mt-4 text-xs text-faint">
         {t.note} {fill(t.updated, { date: updated })}.
       </p>
