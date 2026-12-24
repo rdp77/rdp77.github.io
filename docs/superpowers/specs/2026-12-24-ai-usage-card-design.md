@@ -1,6 +1,11 @@
 # Kartu "Pemakaian AI" di dashboard
 
-Status: disetujui 24 Des 2026
+Status: disetujui 24 Des 2026, sumber data diganti 25 Des 2026
+
+> **Perubahan 25 Des 2026.** Atas permintaan pemilik situs, data dibaca dari profil publik Tokscale
+> (`https://tokscale.ai/api/users/rdp77`) sekitar tiap 6 jam. Skrip sinkronisasi, timer, dan KV di bawah
+> tidak dipakai lagi dan sudah dihapus. Kolom Panggilan juga dihapus. Tampilan lain, penyembunyian alias,
+> dan label "setara harga API" tetap berlaku.
 
 ## Tujuan
 

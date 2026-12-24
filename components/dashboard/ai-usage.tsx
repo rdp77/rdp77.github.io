@@ -2,6 +2,7 @@ import { getAiUsage, type Line } from "@/lib/data/ai-usage";
 import { Card } from "@/components/ui/primitives";
 import { Heatmap } from "@/components/ui/heatmap";
 import { Bar } from "@/components/ui/motion";
+import { profile } from "@/lib/profile";
 import { cn } from "@/lib/utils";
 import { fill, intl } from "@/lib/i18n/format";
 import { getDict, getLang } from "@/lib/i18n/server";
@@ -70,9 +71,6 @@ export async function AiUsageCard() {
         <td className="py-1.5 pl-3 text-right font-mono text-xs whitespace-nowrap">
           {count(line.tokens)}
         </td>
-        <td className="py-1.5 pl-3 text-right font-mono text-xs whitespace-nowrap max-sm:hidden">
-          {count(line.calls)}
-        </td>
       </tr>
     );
   };
@@ -108,9 +106,6 @@ export async function AiUsageCard() {
               <th scope="col" className="pb-2 pl-3 text-right font-normal">
                 {t.tokens}
               </th>
-              <th scope="col" className="pb-2 pl-3 text-right font-normal max-sm:hidden">
-                {t.calls}
-              </th>
             </tr>
           </thead>
           {groups.map((g) => (
@@ -125,7 +120,21 @@ export async function AiUsageCard() {
   };
 
   return (
-    <Card title={t.title} sample={sample && dict.home.sample} className="md:col-span-3">
+    <Card
+      title={t.title}
+      sample={sample && dict.home.sample}
+      className="md:col-span-3"
+      action={
+        <a
+          href={`https://tokscale.ai/u/${profile.github}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-mono text-xs text-muted hover:text-fg hover:underline"
+        >
+          Tokscale ↗
+        </a>
+      }
+    >
       <p className="mb-4 text-sm text-muted">
         {fill(t.summary, { tokens: count(d.tokens), cost: usd(d.cost), date: day(d.since) })}
       </p>

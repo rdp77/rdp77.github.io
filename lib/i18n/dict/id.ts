@@ -179,7 +179,6 @@ export const id: Dict = {
       view: "Tampilkan menurut",
       tokens: "Token",
       cost: "Biaya",
-      calls: "Panggilan",
       model: "Model",
       summary: "{tokens} token · ≈ {cost} setara harga API · sejak {date}",
       note: "Biaya adalah estimasi dari harga API publik, bukan yang benar-benar saya bayar. Model tanpa harga publik tidak ikut dihitung.",

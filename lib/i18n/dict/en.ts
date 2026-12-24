@@ -179,7 +179,6 @@ export const en = {
       view: "Show by",
       tokens: "Tokens",
       cost: "Cost",
-      calls: "Calls",
       model: "Model",
       summary: "{tokens} tokens · ≈ {cost} at API prices · since {date}",
       note: "Cost is an estimate from public API prices, not what I paid. Models without a public price are left out of it.",
