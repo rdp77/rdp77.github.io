@@ -2,6 +2,7 @@ import { WakatimeCard } from "./wakatime";
 import { EthereumCard } from "./ethereum";
 import { AnalyticsCard } from "./analytics";
 import { GithubCard } from "./github";
+import { AiUsageCard } from "./ai-usage";
 import { StatusCard } from "./status";
 import { SpotifyCard } from "./spotify";
 import { IpCard } from "./ip";
@@ -20,6 +21,7 @@ export async function Dashboard() {
       <WakatimeCard />
       <SpotifyCard t={t.spotify} />
       <GithubCard />
+      <AiUsageCard />
       <AnalyticsCard />
       <StatusCard />
       <SetupCard />
