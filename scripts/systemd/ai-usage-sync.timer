@@ -1,0 +1,10 @@
+[Unit]
+Description=Send AI usage totals every hour
+
+[Timer]
+OnCalendar=hourly
+RandomizedDelaySec=300
+Persistent=true
+
+[Install]
+WantedBy=timers.target

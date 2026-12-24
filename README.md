@@ -25,6 +25,22 @@ Developed on Node 24 with pnpm 12 (pinned in `packageManager`).
 | `pnpm lint` / `pnpm format:check` | Biome lint or format check only |
 | `pnpm knip` | Find unused files, exports and deps |
 
+## AI usage sync
+
+The AI usage card reads totals from KV. They come from the local OmniRoute database, so the sync runs on the
+laptop that hosts it. Set `KV_REST_API_URL` and `KV_REST_API_TOKEN` in `.env` to the same values as on Vercel.
+
+```bash
+node scripts/ai-usage-sync.mjs --dry-run   # print the totals, send nothing
+cp scripts/systemd/ai-usage-sync.* ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now ai-usage-sync.timer
+systemctl --user start ai-usage-sync.service   # first sync now
+journalctl --user -u ai-usage-sync.service     # check the result
+```
+
+The service file has the repo path and the fnm default Node in it; edit both if yours differ.
+
 ## Stack
 
 - Next.js 16 (App Router, Cache Components, `"use cache"`), React 19, TypeScript
@@ -41,7 +57,7 @@ components/       sections, dashboard widgets, terminal mode, ui primitives
 lib/data/         one file per live source, each cached with "use cache"
 lib/profile.ts    profile, story, skills, experience (single source for pages and AI chat)
 lib/projects/     project lists
-scripts/          one-off OAuth helpers that print refresh tokens
+scripts/          one-off OAuth helpers that print refresh tokens, and the AI usage sync
 tests/            Vitest suites
 ```
 
