@@ -28,7 +28,9 @@ Developed on Node 24 with pnpm 12 (pinned in `packageManager`).
 ## AI usage sync
 
 The AI usage card reads totals from KV. They come from the local OmniRoute database, so the sync runs on the
-laptop that hosts it. Set `KV_REST_API_URL` and `KV_REST_API_TOKEN` in `.env` to the same values as on Vercel.
+laptop that hosts it. Put `KV_REST_API_URL` and `KV_REST_API_TOKEN`, with the same values as on Vercel, in
+`~/.config/ai-usage-sync.env` (`chmod 600`). Keep them out of the repo's `.env`: `pnpm dev` reads that file and
+would then write ideas, votes and rotated tokens to production.
 
 ```bash
 node scripts/ai-usage-sync.mjs --dry-run   # print the totals, send nothing

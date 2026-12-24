@@ -5,6 +5,8 @@ import { sampleKv } from "@/lib/memory-kv";
 const url = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL;
 const auth = process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN;
 const on = Boolean(url && auth);
+/** False without KV settings, where kv() throws in production. */
+export const kvOn = on;
 
 async function call(path: string, init: RequestInit = {}): Promise<string | null> {
   if (!on) return null;

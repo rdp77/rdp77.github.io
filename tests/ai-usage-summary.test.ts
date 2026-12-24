@@ -48,10 +48,17 @@ describe("summarize", () => {
     expect(one({ tokens_input: 200_000 }).cost).toBeCloseTo(1.6, 8);
   });
 
-  it("never goes negative when cache is recorded outside input", () => {
+  it("adds cache reads that were recorded outside input", () => {
     const m = one({ tokens_cache_read: 9_000 });
-    expect(m.tokens).toBe(1_000);
+    expect(m.tokens).toBe(10_000);
     expect(m.cost).toBeCloseTo(0.0058, 8);
+  });
+
+  it("adds cache writes that were recorded outside input, without charging reads twice", () => {
+    // 1_000 input = 100 fresh + 900 read; the 500 written tokens are on top.
+    const m = one({ tokens_cache_read: 900, tokens_cache_creation: 500 });
+    expect(m.tokens).toBe(1_500);
+    expect(m.cost).toBeCloseTo((100 * 4 + 900 * 0.2 + 500 * 5) / 1e6, 8);
   });
 
   it("puts 17:00Z on the next WIB day", () => {

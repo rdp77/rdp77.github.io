@@ -2,7 +2,7 @@ import { cacheLife } from "next/cache";
 import type { Payload } from "@/scripts/lib/ai-usage.mjs";
 import { HEATMAP_WEEKS, MS_PER_DAY } from "@/lib/constants";
 import { reportError } from "@/lib/report";
-import { tokens as store } from "@/lib/token-store";
+import { kv, kvOn } from "@/lib/token-store";
 import type { Widget } from "@/lib/utils";
 import { samplePayload } from "./samples/ai-usage";
 
@@ -99,13 +99,19 @@ function parse(stored: string): Payload {
 
 export async function getAiUsage(): Promise<Widget<AiUsage>> {
   "use cache";
-  cacheLife("hours");
   const now = new Date();
   try {
-    const stored = await store.get("usage:ai");
-    if (stored) return { data: buildUsage(parse(stored), now), sample: false };
+    // kv() throws on an outage, unlike tokens.get(), so a failure is reported and not read as "empty".
+    const stored = kvOn ? await kv("GET", "usage:ai") : null;
+    if (stored) {
+      const data = buildUsage(parse(String(stored)), now);
+      cacheLife("hours");
+      return { data, sample: false };
+    }
   } catch (err) {
     reportError("ai-usage", err);
   }
+  // Sample data is only cached briefly, so real totals return once KV recovers.
+  cacheLife("minutes");
   return { data: buildUsage(samplePayload(now), now), sample: true };
 }

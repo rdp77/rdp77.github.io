@@ -4,4 +4,5 @@ Description=Send AI usage totals to the portfolio dashboard
 [Service]
 Type=oneshot
 WorkingDirectory=%h/Projects/Website/rdp77.github.io
-ExecStart=%h/.local/share/fnm/aliases/default/bin/node --env-file-if-exists=.env scripts/ai-usage-sync.mjs
+EnvironmentFile=%h/.config/ai-usage-sync.env
+ExecStart=%h/.local/share/fnm/aliases/default/bin/node scripts/ai-usage-sync.mjs

@@ -57,11 +57,19 @@ function ratesFor(cost, input) {
   return tiers[0] ?? cost;
 }
 
-/** @param {Cost} cost @param {{ input: number, output: number, read: number, write: number }} n */
-function callCost(cost, { input, output, read, write }) {
-  const rates = ratesFor(cost, input);
-  // Input normally includes cache. A few records keep cache outside it, and then all input is fresh.
-  const fresh = input - read - write < 0 ? input : input - read - write;
+/**
+ * Uncached input. Input normally includes all cache tokens, but some providers record the writes,
+ * or both reads and writes, on top of it.
+ * @param {number} input @param {number} read @param {number} write
+ */
+function freshInput(input, read, write) {
+  if (read + write <= input) return input - read - write;
+  return read <= input ? input - read : input;
+}
+
+/** @param {Cost} cost @param {{ fresh: number, output: number, read: number, write: number }} n */
+function callCost(cost, { fresh, output, read, write }) {
+  const rates = ratesFor(cost, fresh + read + write);
   return (
     (fresh * rates.input +
       output * rates.output +
@@ -110,13 +118,11 @@ export function summarize(rows, prices, now) {
     const entry = known.get(row.model) ?? lookup(row.model);
     known.set(row.model, entry);
     const { total, price } = entry;
-    const n = {
-      input: row.tokens_input ?? 0,
-      output: row.tokens_output ?? 0,
-      read: row.tokens_cache_read ?? 0,
-      write: row.tokens_cache_creation ?? 0,
-    };
-    const tokens = n.input + n.output;
+    const output = row.tokens_output ?? 0;
+    const read = row.tokens_cache_read ?? 0;
+    const write = row.tokens_cache_creation ?? 0;
+    const n = { fresh: freshInput(row.tokens_input ?? 0, read, write), output, read, write };
+    const tokens = n.fresh + output + read + write;
     const cost = price ? callCost(price, n) : 0;
     total.tokens += tokens;
     total.calls += 1;

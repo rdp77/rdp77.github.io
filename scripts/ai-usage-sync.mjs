@@ -1,5 +1,5 @@
 // Sends daily and per-model AI token totals from the local OmniRoute database to KV, for the dashboard.
-// node --env-file-if-exists=.env scripts/ai-usage-sync.mjs [--dry-run]
+// node --env-file=$HOME/.config/ai-usage-sync.env scripts/ai-usage-sync.mjs [--dry-run]
 // Needs KV_REST_API_URL and KV_REST_API_TOKEN (not for --dry-run). OMNIROUTE_DB overrides the database path.
 // Only the totals from summarize() leave this machine: no prompts, accounts, API keys or gateway names.
 import { homedir } from "node:os";

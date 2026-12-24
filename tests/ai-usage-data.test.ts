@@ -1,10 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Payload } from "@/scripts/lib/ai-usage.mjs";
 
-const get = vi.hoisted(() => vi.fn<(key: string) => Promise<string | null>>());
+const kv = vi.hoisted(() => vi.fn<(...args: string[]) => Promise<unknown>>());
+const store = vi.hoisted(() => ({ on: true }));
 const report = vi.hoisted(() => vi.fn());
-vi.mock("next/cache", () => ({ cacheLife: () => {} }));
-vi.mock("@/lib/token-store", () => ({ tokens: { get } }));
+const cacheLife = vi.hoisted(() => vi.fn());
+vi.mock("next/cache", () => ({ cacheLife }));
+vi.mock("@/lib/token-store", () => ({
+  kv,
+  get kvOn() {
+    return store.on;
+  },
+}));
 vi.mock("@/lib/report", () => ({ reportError: report }));
 
 import { buildUsage, getAiUsage } from "@/lib/data/ai-usage";
@@ -24,8 +31,10 @@ const shown = (p: Payload) =>
     .filter((d) => d.tokenLevel >= 0);
 
 beforeEach(() => {
-  get.mockReset();
+  kv.mockReset();
   report.mockReset();
+  cacheLife.mockReset();
+  store.on = true;
 });
 
 describe("buildUsage", () => {
@@ -84,7 +93,7 @@ describe("buildUsage", () => {
 
 describe("getAiUsage", () => {
   it("falls back to the sample without a report when KV is empty", async () => {
-    get.mockResolvedValue(null);
+    kv.mockResolvedValue(null);
     const r = await getAiUsage();
     expect(r.sample).toBe(true);
     expect(r.data.tokens).toBeGreaterThan(0);
@@ -92,15 +101,30 @@ describe("getAiUsage", () => {
   });
 
   it.each(["{", '{"v":2}', '{"v":1}', "null"])("falls back and reports on %s", async (stored) => {
-    get.mockResolvedValue(stored);
+    kv.mockResolvedValue(stored);
     expect((await getAiUsage()).sample).toBe(true);
     expect(report).toHaveBeenCalledOnce();
   });
 
+  it("reports a KV outage and retries soon instead of keeping the sample for hours", async () => {
+    kv.mockRejectedValue(new Error("timeout"));
+    expect((await getAiUsage()).sample).toBe(true);
+    expect(report).toHaveBeenCalledOnce();
+    expect(cacheLife).toHaveBeenLastCalledWith("minutes");
+  });
+
+  it("uses the sample without a report when KV is not configured", async () => {
+    store.on = false;
+    expect((await getAiUsage()).sample).toBe(true);
+    expect(kv).not.toHaveBeenCalled();
+    expect(report).not.toHaveBeenCalled();
+  });
+
   it("reads the stored payload", async () => {
-    get.mockResolvedValue(JSON.stringify(payload()));
+    kv.mockResolvedValue(JSON.stringify(payload()));
     const r = await getAiUsage();
-    expect(get).toHaveBeenCalledWith("usage:ai");
+    expect(kv).toHaveBeenCalledWith("GET", "usage:ai");
+    expect(cacheLife).toHaveBeenLastCalledWith("hours");
     expect(r).toMatchObject({ sample: false, data: { tokens: 100, cost: 2, calls: 3 } });
   });
 });

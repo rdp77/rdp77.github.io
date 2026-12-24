@@ -23,8 +23,8 @@ Poin lain di dokumen ini adalah usulan.
 panggilan sejak 24 Jul 2026. Retensinya 365 hari, jadi cukup untuk heatmap setahun.
 
 - Hanya panggilan sukses yang dihitung (`success = 1`).
-- Token = `tokens_input + tokens_output`. Pada hampir semua baris `tokens_input` sudah termasuk cache,
-  jadi cache tidak dijumlahkan lagi.
+- Token = input + output, termasuk cache. Pada hampir semua baris `tokens_input` sudah termasuk cache,
+  jadi cache hanya ditambahkan pada baris yang mencatatnya di luar input.
 - Hari dihitung dalam WIB.
 - Total mencakup semua yang lewat OmniRoute ini, bukan hanya Claude Code.
 
@@ -85,5 +85,5 @@ Diperbarui 24 Des, 22.00 WIB
 
 ## Yang perlu disiapkan pemilik situs
 
-`KV_REST_API_URL` dan `KV_REST_API_TOKEN` di laptop untuk skrip sinkronisasi, dari KV yang sama dengan
+`KV_REST_API_URL` dan `KV_REST_API_TOKEN` di `~/.config/ai-usage-sync.env` untuk skrip sinkronisasi, dari KV yang sama dengan
 yang dipakai situs di Vercel.
