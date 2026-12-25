@@ -3,6 +3,7 @@ import type { Dict } from "./en";
 export const id: Dict = {
   global: {
     skip: "Langsung ke konten",
+    season: { stop: "Hentikan efek musiman", start: "Putar efek musiman" },
     nav: {
       about: "Tentang",
       creators: "Kreator",

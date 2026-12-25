@@ -4,6 +4,7 @@ import { Nav } from "@/components/nav";
 import { ThemeShell } from "@/components/theme-shell";
 import { Footer } from "@/components/footer";
 import { Cursor } from "@/components/cursor";
+import { SeasonEffect } from "@/components/season-effect";
 import { TerminalProvider, TerminalFab, Terminal } from "@/components/terminal/terminal";
 import { Motion } from "@/components/ui/motion";
 import { JsonLd, siteGraph } from "@/lib/seo";
@@ -51,6 +52,7 @@ export function SiteShell({ lang, children }: Readonly<{ lang: Lang; children: R
                 <Footer lang={lang} t={t.footer} />
               </ThemeShell>
             </Motion>
+            <SeasonEffect />
             <Cursor />
             <Analytics />
             <TerminalFab />

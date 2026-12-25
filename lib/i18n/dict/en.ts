@@ -3,6 +3,7 @@
 export const en = {
   global: {
     skip: "Skip to content",
+    season: { stop: "Stop seasonal effect", start: "Play seasonal effect" },
     nav: {
       about: "About",
       creators: "Creators",

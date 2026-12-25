@@ -84,6 +84,14 @@ Without KV, rotated TikTok and Instagram tokens are lost on redeploy and need a 
 - Guardrails: injection pre-filter, input sanitizing, output leak filter, off-topic decline in the visitor's language.
 - Limits: 8 questions per IP per minute; answers cached 10 minutes (1 minute when live data is used).
 
+## Seasonal effects
+
+On eight occasions a year, such as Christmas, Ramadan and Programmer's Day, the site draws a themed animation over every page. Preview one with `/?season=programmer`.
+
+![Code rain over the dashboard on Programmer's Day](docs/images/seasonal/programmer.png)
+
+[Events and gallery](docs/seasonal-effects.md) · [Technical notes](docs/seasonal-effects-technical.md)
+
 ## Deploy
 
 Deployed on Vercel. Add the keys you use to Production and Preview environments. `images.unoptimized` is on because the Vercel image optimization quota ran out, so put pre-sized images in `public/`.
@@ -92,4 +100,6 @@ Deployed on Vercel. Add the keys you use to Production and Preview environments.
 
 - `PRODUCT.md`: audience, purpose, positioning
 - `DESIGN.md`: design system and visual rules
+- [`docs/seasonal-effects.md`](docs/seasonal-effects.md): seasonal events, dates and screenshots
+- [`docs/seasonal-effects-technical.md`](docs/seasonal-effects-technical.md): how the effects work and how to add one
 - `AGENTS.md`: notes for coding agents (this Next.js version differs from older docs; read `node_modules/next/dist/docs/`)
