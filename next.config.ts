@@ -2,6 +2,28 @@ import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 import { langRedirects, langRewrites } from "./lib/i18n/config";
 
+const isDev = process.env.NODE_ENV === "development";
+const HCAPTCHA = "https://hcaptcha.com https://*.hcaptcha.com";
+
+// Enforced: these can't break anything the site loads.
+const csp = "frame-ancestors 'none'; object-src 'none'; base-uri 'self'";
+
+// Report-only: violations show in the browser console and nothing is blocked. Add any new
+// third-party origin here. 'unsafe-inline' stays because nonces would make every page dynamic.
+const cspReportOnly = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline' ${HCAPTCHA}${isDev ? " 'unsafe-eval' https://va.vercel-scripts.com" : ""}`,
+  `style-src 'self' 'unsafe-inline' ${HCAPTCHA}`,
+  // Avatars and covers come from social CDNs whose hostnames change.
+  "img-src 'self' data: blob: https:",
+  "font-src 'self'",
+  // Song previews from the iTunes Search API.
+  "media-src 'self' https://*.itunes.apple.com",
+  `connect-src 'self' https://api4.ipify.org https://api6.ipify.org https://api.lanyard.rest https://api.web3forms.com ${HCAPTCHA}${isDev ? " ws:" : ""}`,
+  `frame-src https://drive.google.com ${HCAPTCHA}`,
+  "form-action 'self'",
+].join("; ");
+
 const nextConfig: NextConfig = {
   /* config options here */
   headers() {
@@ -15,6 +37,8 @@ const nextConfig: NextConfig = {
           },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Content-Security-Policy", value: csp },
+          { key: "Content-Security-Policy-Report-Only", value: cspReportOnly },
         ],
       },
     ];

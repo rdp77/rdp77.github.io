@@ -9,7 +9,7 @@ Sentry.init({
   dsn: "https://039980a16a30e71821c8fb0ad9ab96a7@o947584.ingest.us.sentry.io/4512226157985793",
 
   // Define how likely traces are sampled. Adjust this value in production, or use tracesSampler for greater control.
-  tracesSampleRate: 1,
+  tracesSampleRate: 0.1,
 
   // Turns off collection of data that could identify users. Adjust per category:
   // https://docs.sentry.io/platforms/javascript/configuration/options/#dataCollection

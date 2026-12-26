@@ -7,22 +7,11 @@ import * as Sentry from "@sentry/nextjs";
 Sentry.init({
   dsn: "https://039980a16a30e71821c8fb0ad9ab96a7@o947584.ingest.us.sentry.io/4512226157985793",
 
-  // Add optional integrations for additional features
-  integrations: [Sentry.replayIntegration()],
-
   // FontFace.load() rejects on flaky client connections; not actionable.
   ignoreErrors: ["NetworkError: A network error occurred."],
 
   // Define how likely traces are sampled. Adjust this value in production, or use tracesSampler for greater control.
-  tracesSampleRate: 1,
-
-  // Define how likely Replay events are sampled.
-  // This sets the sample rate to be 10%. You may want this to be 100% while
-  // in development and sample at a lower rate in production
-  replaysSessionSampleRate: 0.1,
-
-  // Define how likely Replay events are sampled when an error occurs.
-  replaysOnErrorSampleRate: 1.0,
+  tracesSampleRate: 0.1,
 
   // Turns off collection of data that could identify users. Adjust per category:
   // https://docs.sentry.io/platforms/javascript/configuration/options/#dataCollection

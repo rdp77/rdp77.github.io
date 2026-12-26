@@ -3,6 +3,9 @@
 import { z } from "zod";
 import type { Dict } from "@/lib/i18n/dict";
 
+// The CSP doesn't allow eval, which Zod otherwise probes for.
+z.config({ jitless: true });
+
 export type ValidationCode = keyof Dict["validation"];
 // Checks the code exists, so a typo fails the build.
 const code = (c: ValidationCode) => c;

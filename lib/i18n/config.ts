@@ -1,7 +1,7 @@
 // Locale routing. English has no prefix in public URLs; Indonesian lives under /id.
 export const langs = ["en", "id"] as const;
 export type Lang = (typeof langs)[number];
-export const defaultLang: Lang = "en";
+const defaultLang: Lang = "en";
 
 export const isLang = (v: string | undefined): v is Lang => langs.some((l) => l === v);
 
