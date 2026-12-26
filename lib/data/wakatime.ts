@@ -87,9 +87,11 @@ function formatLastActivity(modifiedAt: string | undefined): string {
 
 export async function getWakatime(): Promise<Widget<Waka>> {
   "use cache";
-  cacheLife("hours");
   const { wakatimeKey: key } = serverEnv();
-  if (!key) return { data: sample, sample: true };
+  if (!key) {
+    cacheLife("hours");
+    return { data: sample, sample: true };
+  }
   try {
     const headers = { Authorization: `Bearer ${key}` };
     const [week, today, all, sums] = await Promise.all([
@@ -101,26 +103,27 @@ export async function getWakatime(): Promise<Widget<Waka>> {
       ),
     ]);
     const w = week.data;
-    return {
-      sample: false,
-      data: {
-        total: all.data.text,
-        today: today.data.grand_total.text,
-        week: w.human_readable_total,
-        weekSeconds: w.total_seconds,
-        languages: pick(w.languages),
-        editors: pick(w.editors),
-        os: pick(w.operating_systems),
-        categories: pick(w.categories),
-        daily: mapDaily(sums.data),
-        ai: mapAi(w),
-        dailyAverage: w.human_readable_daily_average ?? sample.dailyAverage,
-        bestDay: w.best_day?.text ?? "—",
-        lastActivity: formatLastActivity(w.modified_at),
-      },
+    const data: Waka = {
+      total: all.data.text,
+      today: today.data.grand_total.text,
+      week: w.human_readable_total,
+      weekSeconds: w.total_seconds,
+      languages: pick(w.languages),
+      editors: pick(w.editors),
+      os: pick(w.operating_systems),
+      categories: pick(w.categories),
+      daily: mapDaily(sums.data),
+      ai: mapAi(w),
+      dailyAverage: w.human_readable_daily_average ?? sample.dailyAverage,
+      bestDay: w.best_day?.text ?? "—",
+      lastActivity: formatLastActivity(w.modified_at),
     };
+    cacheLife("hours");
+    return { data, sample: false };
   } catch (err) {
     reportError("wakatime", err);
+    // Sample data is only cached briefly, so real stats return once WakaTime recovers.
+    cacheLife("minutes");
     return { data: sample, sample: true };
   }
 }
